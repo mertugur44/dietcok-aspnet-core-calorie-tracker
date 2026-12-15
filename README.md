@@ -1,33 +1,125 @@
-# DietCok – ASP.NET Core Kalori Takip Uygulaması
+# DietCok – Calorie and Nutrition Tracker
 
-DietCok, kullanıcıların günlük **kalori ve makro besin tüketimlerini takip edebilmesi**, kişisel hedeflerini belirleyebilmesi ve beslenme durumunu günlük / aylık olarak görüntüleyebilmesi amacıyla geliştirdiğim bir web uygulamasıdır.
+**DietCok** is a web application that allows users to track their daily calorie and macronutrient intake, set personal nutrition targets, and monitor their nutritional progress through daily and monthly views.
 
-Bu sürüm, **ASP.NET Core MVC ve C#** kullanılarak geliştirilmiş olup Entity Framework Core ile veri yönetimi, SQLite ile kalıcı veri saklama ve REST API desteği sunmaktadır.
+The application is built with **ASP.NET Core MVC and C#**, using Entity Framework Core for data access, SQLite for persistent storage, and REST APIs for food data retrieval.
 
-## Temel Özellikler
+## Key Features
 
-- Kullanıcı kayıt, giriş ve güvenli çıkış işlemleri
-- Cookie Authentication ile oturum yönetimi
-- BCrypt ile şifrelerin hash'lenmesi
-- Günlük kalori, protein, karbonhidrat ve yağ hedeflerinin belirlenmesi
-- Kahvaltı, öğle yemeği, akşam yemeği ve ara öğün kategorilerinde tüketim kaydı
-- Besinlerin aranarak öğünlere eklenmesi
-- Günlük toplam kalori ve makro değerlerinin otomatik hesaplanması
-- Kullanıcı hedefleri ile günlük tüketimlerin karşılaştırılması
-- Aylık takvim üzerinden beslenme geçmişinin görüntülenmesi
-- Hedefin altında ve üzerinde kalan günlerin renk kodlarıyla gösterilmesi
-- Profil üzerinden günlük hedeflerin güncellenmesi
-- Besin kayıtlarının eklenmesi ve silinmesi
-- RESTful API üzerinden besin verilerine erişim
-- Swagger / OpenAPI ile API dokümantasyonu ve test arayüzü
+- User registration, login, and logout
+- Cookie-based authentication and BCrypt password hashing
+- Personalized calorie, protein, carbohydrate, and fat targets
+- Meal-based food tracking for breakfast, lunch, dinner, and snacks
+- Food search and selection
+- Automatic calculation of daily calorie and macronutrient intake
+- Comparison of nutritional intake against personal targets
+- Monthly calendar with color-coded calorie tracking
+- Historical nutrition records
+- Profile and nutrition target management
+- Food entry creation and deletion
+- REST API for food data retrieval
+- Interactive API documentation with Swagger / OpenAPI
 
-## Teknolojiler
+## Technology Stack
 
-`C#` `ASP.NET Core MVC` `.NET 8` `Entity Framework Core 8` `SQLite` `Razor Views` `LINQ` `Dependency Injection` `Cookie Authentication` `BCrypt` `REST API` `Swagger / OpenAPI` `Postman` `HTML` `CSS` `JavaScript` `jQuery` `Select2`
+| Area | Technologies |
+| --- | --- |
+| Backend | C#, .NET 8, ASP.NET Core MVC |
+| Data Access | Entity Framework Core 8, LINQ |
+| Database | SQLite |
+| Frontend | Razor Views, HTML, CSS, JavaScript |
+| UI Libraries | jQuery, Select2 |
+| Authentication | Cookie Authentication |
+| Password Security | BCrypt.Net-Next |
+| Architecture | MVC, Dependency Injection |
+| API | REST API, Swagger / OpenAPI |
+| API Testing | Postman |
 
-## Mimari Yapı
+## System Architecture
 
-Proje ASP.NET Core'un **Model–View–Controller (MVC)** yapısını kullanmaktadır.
+The application follows the **Model–View–Controller (MVC)** architectural pattern.
+
+Controllers handle application requests and business logic, Razor Views provide the user interface, and Entity Framework Core manages database operations through `CalorieTrackerContext`.
+
+Dependency Injection is used to provide database context instances to controllers.
+
+```text
+User Interface (Razor Views)
+             ↓
+        Controllers
+             ↓
+    Entity Framework Core
+             ↓
+       SQLite Database
+```
+
+## Data Model
+
+The application uses three main entities:
+
+| Entity | Description |
+| --- | --- |
+| `User` | User account information and daily calorie and macronutrient targets |
+| `Food` | Food information and nutritional values |
+| `Consumption` | Food consumption records associated with a user and meal |
+
+The data model includes one-to-many relationships between `User` and `Consumption`, and between `Food` and `Consumption`.
+
+## Dashboard and Nutrition Tracking
+
+The dashboard displays daily nutritional intake through a monthly calendar.
+
+For each day, the application calculates:
+
+- Total calories
+- Protein intake
+- Carbohydrate intake
+- Fat intake
+
+Daily nutritional values are compared with the targets defined in the user's profile.
+
+Days below the daily calorie target are displayed in green, while days exceeding the target are displayed in red.
+
+Users can review previous consumption records and update their personal nutrition targets through the profile page.
+
+## REST API
+
+The application provides RESTful endpoints for food data retrieval through `FoodApiController`.
+
+**Swagger / OpenAPI** provides interactive API documentation and request testing. Postman is also used to test API endpoints and responses.
+
+## Security
+
+User sessions are managed through **Cookie Authentication**.
+
+Passwords are hashed using **BCrypt.Net-Next** before being stored in the database.
+
+## Running the Application
+
+### Requirements
+
+- .NET 8 SDK
+- Git
+
+Clone the repository:
+
+```bash
+git clone https://github.com/mertugur44/dietcok-aspnet-core-calorie-tracker.git
+cd dietcok-aspnet-core-calorie-tracker
+```
+
+Restore dependencies and start the application:
+
+```bash
+dotnet restore
+dotnet run
+```
+
+On the first startup, the SQLite database is created and initial data is populated through `DbInitializer`.
+
+Swagger documentation is available at the `/swagger` route while the application is running.
+
+## Repository Structure
 
 ```text
 Controllers/
@@ -58,70 +150,14 @@ wwwroot/
 └── img/
 ```
 
-Uygulamada ayrı bir Service / Repository katmanı oluşturulmamıştır. İş mantığı ilgili controller sınıflarında yürütülürken, veritabanı işlemleri Dependency Injection ile controller'lara aktarılan `CalorieTrackerContext` üzerinden Entity Framework Core kullanılarak gerçekleştirilmektedir.
+## Project Report
 
-## Veri Modeli
+The project report contains detailed information about the system architecture, technologies, UML class diagram, application interfaces, and development process.
 
-Uygulamanın temel veri modeli üç ana entity üzerine kuruludur:
+[View the Full Project Report](./DIETCOK_ASPNET_FINAL_REPORT.pdf)
 
-- `User` — kullanıcı hesabı ve günlük kalori / makro hedefleri
-- `Food` — besin bilgileri ve besin değerleri
-- `Consumption` — kullanıcının belirli bir öğünde gerçekleştirdiği tüketim kaydı
+## Related Project
 
-`User` ile `Consumption` ve `Food` ile `Consumption` arasında bire-çok ilişkiler bulunmaktadır.
+DietCok also has a Java and Spring Boot implementation focused on software testing, quality assurance, and automated test execution.
 
-## Dashboard ve Takvim
-
-Dashboard, kullanıcının aylık beslenme durumunu gün bazında görüntüler.
-
-Her gün için:
-
-- toplam kalori,
-- protein,
-- karbonhidrat,
-- yağ
-
-değerleri hesaplanır ve kullanıcının profilinde tanımlanan hedeflerle karşılaştırılır.
-
-Kalori hedefinin altında kalan günler **yeşil**, hedefin üzerine çıkan günler ise **kırmızı** olarak gösterilir.
-
-## REST API
-
-Projede `FoodApiController` üzerinden besin verilerine erişim sağlayan RESTful API uç noktaları bulunmaktadır.
-
-API servislerinin dokümantasyonu ve interaktif olarak test edilebilmesi için **Swagger / OpenAPI** entegrasyonu kullanılmıştır. API testlerinde ayrıca **Postman** kullanılmıştır.
-
-## Güvenlik
-
-Kullanıcı oturumları **Cookie Authentication** ile yönetilmektedir.
-
-Parolalar veritabanında düz metin olarak tutulmaz; **BCrypt.Net-Next** kullanılarak hash'lenir.
-
-## Projeyi Çalıştırma
-
-Projeyi çalıştırmak için **.NET 8 SDK** gereklidir.
-
-Repository'yi klonladıktan sonra proje klasöründe:
-
-```bash
-dotnet restore
-dotnet run
-```
-
-komutları çalıştırılabilir.
-
-Uygulama ilk çalıştırıldığında SQLite veritabanı proje dizininde oluşturulur ve başlangıç verileri `DbInitializer` üzerinden hazırlanır.
-
-Swagger arayüzüne uygulama çalışırken `/swagger` rotası üzerinden erişilebilir.
-
-## Proje Raporu
-
-Projenin mimarisi, kullanılan teknolojiler, UML sınıf diyagramı, uygulama ekranları, karşılaşılan hatalar ve çözümleri ayrıntılı olarak proje raporunda yer almaktadır.
-
-📄 [`DIETCOK_ASPNET_FINAL_REPORT.pdf`](./DIETCOK_ASPNET_FINAL_REPORT.pdf)
-
-## Diğer DietCok Sürümü
-
-Bu repository, DietCok projesinin **ASP.NET Core / C# sürümüdür**.
-
-Aynı uygulama fikrinin Java ve Spring Boot teknolojileriyle geliştirilen, yazılım testi ve kalite güvencesi ağırlıklı ayrı bir sürümü de GitHub profilimde bulunmaktadır.
+[DietCok – Spring Boot Calorie Tracker](https://github.com/mertugur44/dietcok-spring-boot-calorie-tracker)
