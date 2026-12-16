@@ -1,4 +1,4 @@
-# DietCok – Calorie and Nutrition Tracker
+# DietCok – Calorie and Nutrition Tracker (ASP.NET Core)
 
 **DietCok** is a web application that allows users to track their daily calorie and macronutrient intake, set personal nutrition targets, and monitor their nutritional progress through daily and monthly views.
 
