@@ -139,6 +139,8 @@ For other environments, supply `ConnectionStrings__SqlServer` through the enviro
 
 For an existing SQL Server database, run the [consumption index script](scripts/sqlserver/consumption-index.sql) in that database. See the [performance report](docs/database-performance-report.md) for the benchmark data, execution plans and Query Store results.
 
+The [SSIS food import guide](ssis/README.md) covers Excel ingestion, validation, duplicate handling and verification in a separate SQL Server database.
+
 Swagger documentation is available at the `/swagger` route while the application is running.
 
 ## Repository Structure

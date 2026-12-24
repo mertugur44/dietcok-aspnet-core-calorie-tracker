@@ -91,3 +91,21 @@ SQLite ve SQL Server'da 16 ortak HTTP kontrolü geçti. Kayıt, yinelenen kullan
 Mart 2025 ve Şubat 2024 aylık HTML çıktıları ile boş gün çıktısı eşleşti. Dolu gün için aynı öğündeki kayıt sırası değişebildi. Her öğünün satırları karşılaştırma öncesinde sıralandığında HTML eşleşti. Sorgu yalnızca öğün türüne göre sıralama tanımlıyor.
 
 **Ondalık ayraç sorunu** – Türkçe ortamda `1.1` girdisi `11` olarak işlendi ve muz için 979 kcal üretildi. `1,1` girdisi günlük 97 kcal, öğün toplamında 98 kcal verdi. Bu davranış başlangıç sürümünde ve iki sağlayıcıda da gözlendi. Bu aşamada değiştirilmedi.
+
+## SSIS ile Excel'den besin aktarımı
+
+24 Aralık 2026'da [FoodImport.dtsx](../ssis/FoodImport.dtsx) paketi Windows üzerinde 64 bit SQL Server 2022 Integration Services `16.0.1000.6` motoruyla üç kez çalıştırıldı. Excel Source, [Foods.xlsx](../ssis/Foods.xlsx) dosyasındaki 16 metin kaydını okudu. OLE DB Destination bunları Docker'daki `DietCokEtl` veritabanına aktardı. SQL görevleri [temizleme ve doğrulama yordamlarını](../ssis/setup.sql) çalıştırdı.
+
+| Çalıştırma | Kaynak | Yeni besin | Reddedilen | Atlanan mükerrer | Paket süresi (ms) | SQL kayıt aralığı (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 · İlk yükleme | 16 | 6 | 8 | 2 | 625,7427 | 344 |
+| 2 · Aynı dosya | 16 | 0 | 8 | 8 | 459,7144 | 242 |
+| 3 · Son paket kontrolü | 16 | 0 | 8 | 8 | 467,1540 | 246 |
+
+Her çalıştırmada SSIS sonucu `Success` oldu. Paket süresi, `Package.Execute()` çağrısının başından dönüşüne kadar `Stopwatch` ile ölçüldü. SQL kayıt aralığı, `etl.FoodRun` tablosundaki UTC başlangıç ve bitiş zamanlarının farkıdır. Bu aralık Excel okumasını da kapsar. Her çalışmada kaynak sayısı yeni, reddedilen ve mükerrer satırların toplamına eşitti.
+
+İlk çalışmada `Badem (100g)` dosyada iki kez yer aldı. İlk geçerli kayıt seçildi. `Muz (100g)` başlangıç verisinde zaten vardı. İkinci ve üçüncü çalıştırmada sekiz geçerli satırın tümü mükerrer olarak atlandı. `dbo.Foods` 12 satırdan 18'e çıktı ve 18'de kaldı. [Doğrulama sorgusu](../ssis/verify.sql) yinelenen ad bulmadı.
+
+Her çalışmanın sekiz ret kaydı bir eksik ad, bir eksik kalori, üç geçersiz kalori, bir geçersiz protein, bir geçersiz karbonhidrat ve bir geçersiz yağ değerinden oluştu. `/api/FoodApi` üzerinden altı yeni besinin ad, kalori ve makro değerleri doğrulandı. Mercimeğin adındaki boşluklar temizlendi, virgüllü değerler dönüştürüldü ve pırasanın boş protein alanı `NULL` olarak korundu. ETL dönüşümleri uygulamanın günlük miktar girişinden bağımsızdır.
+
+Örnek kaynak SHA-256 değeri `C1A011F6D8E0881D8307DE7E5253FC56F7DBF5DDB8D0438805DA00AB05404D84`. [Kurulum ve tekrar adımları](../ssis/README.md) yerel SSIS motorunu, kaynak biçimini ve bağlantı ayarlarını açıklar.

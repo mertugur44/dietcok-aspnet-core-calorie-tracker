@@ -1,0 +1,505 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/24/2026 7:38:45 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:DTSID="{ED2207A8-429B-464A-8EEA-C66E1123D14B}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.1000.6"
+  DTS:LocaleID="1055"
+  DTS:ObjectName="FoodImport"
+  DTS:ProtectionLevel="0"
+  DTS:VersionGUID="{619B4218-9A68-42E4-A721-0ECAFDF3BA92}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[Database]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{38F5A5D4-45E6-4494-9D01-5CC091094E43}"
+      DTS:ObjectName="Database">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Retain="True"
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Provider=MSOLEDBSQL19;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[Workbook]"
+      DTS:CreationName="EXCEL"
+      DTS:DTSID="{43A88FA5-1D29-4452-A923-CED298AF49E9}"
+      DTS:ObjectName="Workbook">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="0"
+          DTS:ConnectRetryInterval="0"
+          DTS:ConnectionString="Provider=Microsoft.ACE.OLEDB.16.0;Data Source=Foods.xlsx;Extended Properties=&quot;EXCEL 12.0 XML;HDR=YES;IMEX=1&quot;;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables />
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Begin import"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{A363EA3A-E438-4801-AAF8-3F99940BD2E8}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Begin import"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{38F5A5D4-45E6-4494-9D01-5CC091094E43}"
+          SQLTask:SqlStatementSource="EXEC etl.BeginFoodImport;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Read Excel into staging"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{E2ACD6E0-5711-4EE8-AA20-D47BF67CAFAC}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Read Excel into staging"
+      DTS:TaskContact="Performs high-performance data extraction, transformation and loading;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\Read Excel into staging\Foods worksheet"
+              componentClassID="Microsoft.ExcelSource"
+              contactInfo="Excel Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+              description="Excel Source"
+              name="Foods worksheet"
+              usesDispositions="true"
+              version="1">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">Foods$</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.String"
+                  description="The variable that contains the SQL command to be executed."
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode"
+                  typeConverter="AccessMode">0</property>
+                <property
+                  dataType="System.String"
+                  description="The mapping from parameters in the SQL command to variables."
+                  name="ParameterMapping"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Read Excel into staging\Foods worksheet.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[Workbook]"
+                  connectionManagerRefId="Package.ConnectionManagers[Workbook]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output]"
+                  name="Excel Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[SourceRow]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[SourceRow]"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[SourceRow]"
+                      name="SourceRow"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Name]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Name]"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Name]"
+                      name="Name"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Calories]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Calories]"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Calories]"
+                      name="Calories"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Protein]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Protein]"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Protein]"
+                      name="Protein"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Carbs]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Carbs]"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Carbs]"
+                      name="Carbs"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Fat]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Fat]"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Fat]"
+                      name="Fat"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[SourceRow]"
+                      dataType="wstr"
+                      length="255"
+                      name="SourceRow" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Name]"
+                      dataType="wstr"
+                      length="255"
+                      name="Name" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Calories]"
+                      dataType="wstr"
+                      length="255"
+                      name="Calories" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Protein]"
+                      dataType="wstr"
+                      length="255"
+                      name="Protein" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Carbs]"
+                      dataType="wstr"
+                      length="255"
+                      name="Carbs" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].ExternalColumns[Fat]"
+                      dataType="wstr"
+                      length="255"
+                      name="Fat" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output]"
+                  isErrorOut="true"
+                  name="Excel Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[SourceRow]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[SourceRow]"
+                      name="SourceRow" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Name]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Name]"
+                      name="Name" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Calories]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Calories]"
+                      name="Calories" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Protein]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Protein]"
+                      name="Protein" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Carbs]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Carbs]"
+                      name="Carbs" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Fat]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[Fat]"
+                      name="Fat" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Read Excel into staging\Raw foods"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Raw foods"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[etl].[FoodStage]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1254</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Read Excel into staging\Raw foods.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[Database]"
+                  connectionManagerRefId="Package.ConnectionManagers[Database]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].Columns[SourceRow]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="SourceRow"
+                      externalMetadataColumnId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[SourceRow]"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[SourceRow]" />
+                    <inputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].Columns[Name]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="Name"
+                      externalMetadataColumnId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Name]"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Name]" />
+                    <inputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].Columns[Calories]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="Calories"
+                      externalMetadataColumnId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Calories]"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Calories]" />
+                    <inputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].Columns[Protein]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="Protein"
+                      externalMetadataColumnId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Protein]"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Protein]" />
+                    <inputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].Columns[Carbs]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="Carbs"
+                      externalMetadataColumnId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Carbs]"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Carbs]" />
+                    <inputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].Columns[Fat]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="Fat"
+                      externalMetadataColumnId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Fat]"
+                      lineageId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output].Columns[Fat]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[StageId]"
+                      dataType="i8"
+                      name="StageId" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[SourceRow]"
+                      dataType="wstr"
+                      length="255"
+                      name="SourceRow" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Name]"
+                      dataType="wstr"
+                      length="255"
+                      name="Name" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Calories]"
+                      dataType="wstr"
+                      length="255"
+                      name="Calories" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Protein]"
+                      dataType="wstr"
+                      length="255"
+                      name="Protein" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Carbs]"
+                      dataType="wstr"
+                      length="255"
+                      name="Carbs" />
+                    <externalMetadataColumn
+                      refId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input].ExternalColumns[Fat]"
+                      dataType="wstr"
+                      length="255"
+                      name="Fat" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Read Excel into staging\Raw foods.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Read Excel into staging\Raw foods.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Read Excel into staging\Raw foods.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Read Excel into staging\Raw foods.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\Read Excel into staging.Paths[Excel Source Output]"
+              endId="Package\Read Excel into staging\Raw foods.Inputs[OLE DB Destination Input]"
+              name="Excel Source Output"
+              startId="Package\Read Excel into staging\Foods worksheet.Outputs[Excel Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Validate and load"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{C1AD5B77-100F-4D7B-BD38-B1031743386C}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Validate and load"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{38F5A5D4-45E6-4494-9D01-5CC091094E43}"
+          SQLTask:SqlStatementSource="EXEC etl.FinishFoodImport;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[{13A51753-AB0B-421B-BDF9-B19180BF4CD3\}]"
+      DTS:CreationName=""
+      DTS:DTSID="{13A51753-AB0B-421B-BDF9-B19180BF4CD3}"
+      DTS:From="Package\Begin import"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="{13A51753-AB0B-421B-BDF9-B19180BF4CD3}"
+      DTS:To="Package\Read Excel into staging" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[{CF5D896C-72DA-43B5-8C61-02C0170871CF\}]"
+      DTS:CreationName=""
+      DTS:DTSID="{CF5D896C-72DA-43B5-8C61-02C0170871CF}"
+      DTS:From="Package\Read Excel into staging"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="{CF5D896C-72DA-43B5-8C61-02C0170871CF}"
+      DTS:To="Package\Validate and load" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>
