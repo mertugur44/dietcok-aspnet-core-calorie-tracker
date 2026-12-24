@@ -19,6 +19,9 @@ The application is built with **ASP.NET Core MVC and C#**, using Entity Framewor
 - Food entry creation and deletion
 - REST API for food data retrieval
 - Interactive API documentation with Swagger / OpenAPI
+- Configurable SQLite and SQL Server database providers
+- Optimized daily and monthly consumption queries
+- Excel food import with SSIS, validation and duplicate handling
 
 ## Technology Stack
 
@@ -96,13 +99,15 @@ The benchmark used **1,495,040 synthetic consumption records** for 256 users and
 | Daily | 120.576 → 0.085 | 10.617 → 0.086 | 9,121 → 19 | 99.79% |
 | Monthly | 177.467 → 0.380 | 16.410 → 0.381 | 9,601 → 502 | 94.77% |
 
+Database execution time decreased by 99.19% for the daily query and 97.68% for the monthly query. These are database-side measurements, not end-to-end HTTP latency.
+
 Both plans changed from a clustered index scan to an index seek on `Consumptions`. SQL Server Profiler confirmed the application's parameterized queries and the final read counts. The [performance report](docs/database-performance-report.md) includes the actual plans, Query Store measurements and reproduction steps. The [seed script](scripts/performance/seed.sql) regenerates the test data in a dedicated database.
 
 ## Excel import with SSIS
 
 The [SSIS package](ssis/FoodImport.dtsx) reads the [sample workbook](ssis/Foods.xlsx) into a SQL Server staging table. T-SQL procedures trim names, convert numeric fields, record invalid rows with reasons and skip duplicate food names. The package accepts decimal commas and decimal points in nutrient fields.
 
-The first run imported 6 of 16 source rows, rejected 8 and skipped 2 duplicates. Three repeat runs inserted zero new rows. The food table remained at 18 rows, and the food API returned all six imported records with the expected values. See the [SSIS guide](ssis/README.md) for setup, execution and verification.
+All four package executions succeeded. The first run imported 6 of 16 source rows, rejected 8 and skipped 2 duplicates. Three repeat runs inserted zero new rows. The food table remained at 18 rows, and the food API returned all six imported records with the expected values. See the [SSIS guide](ssis/README.md) for setup, execution and verification.
 
 ## REST API
 
