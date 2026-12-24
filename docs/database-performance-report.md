@@ -2,7 +2,7 @@
 
 ## Uygulama sorguları
 
-SQL Server 2022 Developer 16.0.4335.5, Docker Linux amd64, 32 mantıksal işlemci, 12.777.352 KiB bellek, uyumluluk düzeyi 160. Uygulama .NET SDK 8.0.428 ve EF Core 8.0.0 ile derlendi. Başlangıç sürümü `ea38971`.
+SQL Server 2022 Developer 16.0.4335.5, Docker Linux amd64, 32 mantıksal işlemci, 12.777.352 KiB bellek, uyumluluk düzeyi 160. Uygulama .NET SDK 8.0.428 ve EF Core 8.0.0 ile derlendi. Başlangıç sürümü `cc66c72`. Bu sürümün uygulama kodu ölçümde kullanılan yerel sürümle aynıdır. Yayımlanan geçmişte yerel bağlantı ayrıntıları çıkarıldı.
 
 **Günlük sorguda mantıksal okumalar %99,79, aylık sorguda %94,77 azaldı.** Aşağıdaki süreler SQL Server'ın ölçtüğü sorgu süreleridir. HTTP yanıt süresi, Razor oluşturma ve tarayıcı işlemleri ölçüme dahil değildir.
 
@@ -24,7 +24,7 @@ Her hücre 40 yürütmenin ortalamasıdır. Azalma, yuvarlanmamış değerlerle 
 - Yeni bir test veritabanında uygulamayı SQL Server ile başlatın. İlk kullanıcı olarak `perf_0001` hesabını kaydedin. [Veri üretim betiğini](../scripts/performance/seed.sql) bir kez çalıştırın. Betik mevcut tüketim kayıtları varsa durur.
 - Query Store'u `READ_WRITE` ve `QUERY_CAPTURE_MODE=ALL` ile etkinleştirin. Ölçümde bir dakikalık istatistik aralığı ve 60 saniyelik yazma aralığı kullanıldı.
 - Aynı kullanıcıyla oturum açın. `/day/2025-03-15` sekiz satır, `/dashboard?year=2025&month=3` 248 satır döndürdü. Her rota için sırayla beş ısınma isteği, [Query Store anlık görüntüsü](../scripts/performance/query-store.sql), 40 istek ve ikinci anlık görüntü alındı. İstekler aynı makinede tek istemciden sıralı gönderildi. Önbellek temizlenmedi.
-- Önce `ea38971` ile, sonra güncel kod ve [bileşik indeks](../scripts/sqlserver/consumption-index.sql) ile çalıştırın. İlk ölçümde test indeksini devre dışı bırakıp ikinci ölçüm için yeniden oluşturduk. Mevcut veritabanları için indeks betiği gerekir. Yeni SQL Server veritabanlarında EF Core indeksi oluşturur.
+- Önce `cc66c72` ile, sonra güncel kod ve [bileşik indeks](../scripts/sqlserver/consumption-index.sql) ile çalıştırın. İlk ölçümde test indeksini devre dışı bırakıp ikinci ölçüm için yeniden oluşturduk. Mevcut veritabanları için indeks betiği gerekir. Yeni SQL Server veritabanlarında EF Core indeksi oluşturur.
 - Her plan için iki anlık görüntünün toplamlarını çıkarın. CPU ve süre farklarını yürütme sayısına ve 1.000'e, okuma farkını yürütme sayısına bölün. Sorgu kimlikleri veritabanına özgüdür. Aynı sorgunun farklı planlarını ayrı değerlendirin.
 
 ## Query Store ve gerçek yürütme planları
@@ -80,7 +80,7 @@ Profiler iki süreyi de tam milisaniye olarak 0 gösterdi. Tablodaki mikro saniy
 ### Profiler ile tekrar
 
 1. [SSMS 22 yükleyicisini](https://learn.microsoft.com/en-us/ssms/install/install) yönetici olarak çalıştırın. Kurulumdan sonra [Tools → SQL Server Profiler](https://learn.microsoft.com/en-us/sql/tools/sql-server-profiler/start-sql-server-profiler?view=sql-server-ver16) menüsünü açın.
-2. **File → New Trace** ile Docker üzerinde yayınlanan yerel sunucu adresine SQL Server Authentication kullanarak bağlanın. İzleme hesabı `ALTER TRACE` yetkisine sahip olmalı. Yerel geliştirme kapsayıcısında **Trust server certificate** seçeneğini etkinleştirin.
+2. **File → New Trace** ile Docker'da yayımlanan yerel sunucuya SQL Server Authentication kullanarak bağlanın. İzleme hesabı `ALTER TRACE` yetkisine sahip olmalı. Yerel geliştirme kapsayıcısında **Trust server certificate** seçeneğini etkinleştirin.
 3. **Olay Seçimi** sekmesinde `RPC:Completed` olayını seçip bu satırda `TextData`, `ApplicationName`, `CPU`, `Duration`, `Reads` ve `Writes` sütunlarını işaretleyin. **Tüm sütunları göster** seçeneğini açın. **Sütun Filtreleri** altında `DatabaseName` ve `ApplicationName` için ayrı ayrı `DietCokPerf` girin. Her değeri Enter ile onaylayın.
 4. Uygulamayı test veritabanına bağlayın ve oturum açın. İzlemeyi başlatıp günlük ve aylık sayfaları açın. İzlemeyi durdurun. `Consumptions` sorgularını [kaydedilen RPC metinleriyle](../scripts/performance/captured-queries.sql) karşılaştırın. Profiler'da görünen süre birimini kontrol edin.
 
@@ -94,17 +94,18 @@ Mart 2025 ve Şubat 2024 aylık HTML çıktıları ile boş gün çıktısı eş
 
 ## SSIS ile Excel'den besin aktarımı
 
-24 Aralık 2026'da [FoodImport.dtsx](../ssis/FoodImport.dtsx) paketi Windows üzerinde 64 bit SQL Server 2022 Integration Services `16.0.1000.6` motoruyla üç kez çalıştırıldı. Excel Source, [Foods.xlsx](../ssis/Foods.xlsx) dosyasındaki 16 metin kaydını okudu. OLE DB Destination bunları Docker'daki `DietCokEtl` veritabanına aktardı. SQL görevleri [temizleme ve doğrulama yordamlarını](../ssis/setup.sql) çalıştırdı.
+24 Aralık 2026'da [FoodImport.dtsx](../ssis/FoodImport.dtsx) paketi Windows üzerinde 64 bit SQL Server 2022 Integration Services `16.0.1000.6` motoruyla dört kez çalıştırıldı. Excel Source, [Foods.xlsx](../ssis/Foods.xlsx) dosyasındaki 16 metin kaydını okudu. OLE DB Destination bunları Docker'daki `DietCokEtl` veritabanına aktardı. SQL görevleri [temizleme ve doğrulama yordamlarını](../ssis/setup.sql) çalıştırdı.
 
 | Çalıştırma | Kaynak | Yeni besin | Reddedilen | Atlanan mükerrer | Paket süresi (ms) | SQL kayıt aralığı (ms) |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 · İlk yükleme | 16 | 6 | 8 | 2 | 625,7427 | 344 |
 | 2 · Aynı dosya | 16 | 0 | 8 | 8 | 459,7144 | 242 |
-| 3 · Son paket kontrolü | 16 | 0 | 8 | 8 | 467,1540 | 246 |
+| 3 · Paket kontrolü | 16 | 0 | 8 | 8 | 467,1540 | 246 |
+| 4 · Yerel bağlantı bilgileri çıkarılmış paket | 16 | 0 | 8 | 8 | 489,8821 | 271 |
 
 Her çalıştırmada SSIS sonucu `Success` oldu. Paket süresi, `Package.Execute()` çağrısının başından dönüşüne kadar `Stopwatch` ile ölçüldü. SQL kayıt aralığı, `etl.FoodRun` tablosundaki UTC başlangıç ve bitiş zamanlarının farkıdır. Bu aralık Excel okumasını da kapsar. Her çalışmada kaynak sayısı yeni, reddedilen ve mükerrer satırların toplamına eşitti.
 
-İlk çalışmada `Badem (100g)` dosyada iki kez yer aldı. İlk geçerli kayıt seçildi. `Muz (100g)` başlangıç verisinde zaten vardı. İkinci ve üçüncü çalıştırmada sekiz geçerli satırın tümü mükerrer olarak atlandı. `dbo.Foods` 12 satırdan 18'e çıktı ve 18'de kaldı. [Doğrulama sorgusu](../ssis/verify.sql) yinelenen ad bulmadı.
+İlk çalışmada `Badem (100g)` dosyada iki kez yer aldı. İlk geçerli kayıt seçildi. `Muz (100g)` başlangıç verisinde zaten vardı. Üç tekrarın her birinde sekiz geçerli satırın tümü mükerrer olarak atlandı. `dbo.Foods` 12 satırdan 18'e çıktı ve 18'de kaldı. [Doğrulama sorgusu](../ssis/verify.sql) yinelenen ad bulmadı.
 
 Her çalışmanın sekiz ret kaydı bir eksik ad, bir eksik kalori, üç geçersiz kalori, bir geçersiz protein, bir geçersiz karbonhidrat ve bir geçersiz yağ değerinden oluştu. `/api/FoodApi` üzerinden altı yeni besinin ad, kalori ve makro değerleri doğrulandı. Mercimeğin adındaki boşluklar temizlendi, virgüllü değerler dönüştürüldü ve pırasanın boş protein alanı `NULL` olarak korundu. ETL dönüşümleri uygulamanın günlük miktar girişinden bağımsızdır.
 
