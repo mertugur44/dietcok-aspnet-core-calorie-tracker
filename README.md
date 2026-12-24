@@ -115,7 +115,27 @@ dotnet restore
 dotnet run
 ```
 
-On the first startup, the SQLite database is created and initial data is populated through `DbInitializer`.
+SQLite is the default provider. On first startup, `DbInitializer` creates the database and seeds the food list. The SQLite file defaults to `calorietracker.db`.
+
+### SQL Server development
+
+Use a dedicated SQL Server database. The development login needs permission to create the schema on first startup. Store the connection string outside the repository using .NET User Secrets. In PowerShell, enter the connection string at the prompt to keep it out of shell history.
+
+```powershell
+Read-Host "SQL Server connection string" | ForEach-Object {
+    @{ 'ConnectionStrings:SqlServer' = $_ } | ConvertTo-Json | dotnet user-secrets set
+}
+```
+
+Use the host port published by your Docker container and the name of the database you created. For local development, use encryption and trust the local server certificate when required.
+
+Run with SQL Server in Development mode. The command-line setting applies to this run only.
+
+```powershell
+dotnet run -- --environment Development --Database:Provider=SqlServer
+```
+
+For other environments, supply `ConnectionStrings__SqlServer` through the environment. Each provider stores its own data. Switching providers does not transfer records.
 
 Swagger documentation is available at the `/swagger` route while the application is running.
 

@@ -8,9 +8,29 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-// EF Core DbContext with SQLite
+var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
 builder.Services.AddDbContext<CalorieTrackerContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=calorietracker.db"));
+{
+    if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? "Data Source=calorietracker.db");
+    }
+    else if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+    {
+        var connection = builder.Configuration.GetConnectionString("SqlServer");
+        if (string.IsNullOrWhiteSpace(connection))
+        {
+            throw new InvalidOperationException("ConnectionStrings:SqlServer is required for SQL Server.");
+        }
+
+        options.UseSqlServer(connection);
+    }
+    else
+    {
+        throw new InvalidOperationException("Database:Provider must be Sqlite or SqlServer.");
+    }
+});
 
 // Authentication Configuration
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -43,6 +63,7 @@ using (var scope = app.Services.CreateScope())
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "Veritabanı oluşturulurken hata meydana geldi.");
+        throw;
     }
 }
 
