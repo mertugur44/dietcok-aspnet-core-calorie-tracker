@@ -33,8 +33,16 @@ namespace CalorieTracker.Controllers
             var endDate = startDate.AddMonths(1).AddDays(-1);
 
             var monthlyConsumptions = await _context.Consumptions
-                .Include(c => c.Food)
                 .Where(c => c.UserId == user.Id && c.Date >= startDate && c.Date <= endDate)
+                .Select(c => new
+                {
+                    c.Date,
+                    c.Amount,
+                    c.Food.Calories,
+                    c.Food.Protein,
+                    c.Food.Carbs,
+                    c.Food.Fat
+                })
                 .ToListAsync();
 
             var monthlyStats = monthlyConsumptions
@@ -43,10 +51,10 @@ namespace CalorieTracker.Controllers
                     g => g.Key,
                     g => new
                     {
-                        Calories = g.Sum(c => (int)(c.Food.Calories * c.Amount)),
-                        Protein = g.Sum(c => (c.Food.Protein ?? 0.0) * c.Amount),
-                        Carbs = g.Sum(c => (c.Food.Carbs ?? 0.0) * c.Amount),
-                        Fat = g.Sum(c => (c.Food.Fat ?? 0.0) * c.Amount)
+                        Calories = g.Sum(c => (int)(c.Calories * c.Amount)),
+                        Protein = g.Sum(c => (c.Protein ?? 0.0) * c.Amount),
+                        Carbs = g.Sum(c => (c.Carbs ?? 0.0) * c.Amount),
+                        Fat = g.Sum(c => (c.Fat ?? 0.0) * c.Amount)
                     }
                 );
 
@@ -127,6 +135,7 @@ namespace CalorieTracker.Controllers
             if (user == null) return RedirectToAction("Login", "Account");
 
             var consumptions = await _context.Consumptions
+                .AsNoTracking()
                 .Include(c => c.Food)
                 .Where(c => c.UserId == user.Id && c.Date == localDate)
                 .OrderBy(c => c.MealType)

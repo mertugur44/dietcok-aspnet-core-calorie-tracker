@@ -2,7 +2,7 @@
 
 **DietCok** is a web application that allows users to track their daily calorie and macronutrient intake, set personal nutrition targets, and monitor their nutritional progress through daily and monthly views.
 
-The application is built with **ASP.NET Core MVC and C#**, using Entity Framework Core for data access, SQLite for persistent storage, and REST APIs for food data retrieval.
+The application is built with **ASP.NET Core MVC and C#**, using Entity Framework Core for data access, SQLite by default or SQL Server 2022 for persistent storage, and REST APIs for food data retrieval.
 
 ## Key Features
 
@@ -19,6 +19,9 @@ The application is built with **ASP.NET Core MVC and C#**, using Entity Framewor
 - Food entry creation and deletion
 - REST API for food data retrieval
 - Interactive API documentation with Swagger / OpenAPI
+- Configurable SQLite and SQL Server database providers
+- Optimized daily and monthly consumption queries
+- Excel food import with SSIS, validation and duplicate handling
 
 ## Technology Stack
 
@@ -26,7 +29,10 @@ The application is built with **ASP.NET Core MVC and C#**, using Entity Framewor
 | --- | --- |
 | Backend | C#, .NET 8, ASP.NET Core MVC |
 | Data Access | Entity Framework Core 8, LINQ |
-| Database | SQLite |
+| Database | SQLite (default), SQL Server 2022 Developer, T-SQL |
+| Local SQL Server | Docker with a persistent data volume |
+| Performance analysis | Actual execution plans, Query Store, SQL Server Profiler |
+| Data import | SQL Server Integration Services (SSIS), Excel, OLE DB |
 | Frontend | Razor Views, HTML, CSS, JavaScript |
 | UI Libraries | jQuery, Select2 |
 | Authentication | Cookie Authentication |
@@ -50,7 +56,7 @@ User Interface (Razor Views)
              ↓
     Entity Framework Core
              ↓
-       SQLite Database
+       SQLite or SQL Server
 ```
 
 ## Data Model
@@ -81,6 +87,27 @@ Daily nutritional values are compared with the targets defined in the user's pro
 Days below the daily calorie target are displayed in green, while days exceeding the target are displayed in red.
 
 Users can review previous consumption records and update their personal nutrition targets through the profile page.
+
+## SQL Server performance
+
+The daily and monthly dashboards filter consumption records by user and date. A covering index on `(UserId, Date, MealType)` includes `FoodId` and `Amount`. The daily view uses a read-only EF Core query. The monthly view retrieves six fields and preserves the application's existing nutrition calculations.
+
+The benchmark used **1,495,040 synthetic consumption records** for 256 users and 12 foods. Each result is the mean of 40 application requests after five warm-up requests. Query Store measured database execution time, CPU time and logical reads for the consumption query in each request.
+
+| Query | CPU time (ms) | Execution time (ms) | Logical reads | Read reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Daily | 120.576 → 0.085 | 10.617 → 0.086 | 9,121 → 19 | 99.79% |
+| Monthly | 177.467 → 0.380 | 16.410 → 0.381 | 9,601 → 502 | 94.77% |
+
+Database execution time decreased by 99.19% for the daily query and 97.68% for the monthly query. These are database-side measurements, not end-to-end HTTP latency.
+
+Both plans changed from a clustered index scan to an index seek on `Consumptions`. SQL Server Profiler confirmed the application's parameterized queries and the final read counts. The [performance report](docs/database-performance-report.md) includes the actual plans, Query Store measurements and reproduction steps. The [seed script](scripts/performance/seed.sql) regenerates the test data in a dedicated database.
+
+## Excel import with SSIS
+
+The [SSIS package](ssis/FoodImport.dtsx) reads the [sample workbook](ssis/Foods.xlsx) into a SQL Server staging table. T-SQL procedures trim names, convert numeric fields, record invalid rows with reasons and skip duplicate food names. The package accepts decimal commas and decimal points in nutrient fields.
+
+All four package executions succeeded. The first run imported 6 of 16 source rows, rejected 8 and skipped 2 duplicates. Three repeat runs inserted zero new rows. The food table remained at 18 rows, and the food API returned all six imported records with the expected values. See the [SSIS guide](ssis/README.md) for setup, execution and verification.
 
 ## REST API
 
@@ -115,13 +142,46 @@ dotnet restore
 dotnet run
 ```
 
-On the first startup, the SQLite database is created and initial data is populated through `DbInitializer`.
+SQLite is the default provider. On first startup, `DbInitializer` creates the database and seeds the food list. The SQLite file defaults to `calorietracker.db`.
+
+### SQL Server development
+
+Use a dedicated SQL Server database. The development login needs permission to create the schema on first startup. Store the connection string outside the repository using .NET User Secrets. In PowerShell, enter the connection string at the prompt to keep it out of shell history.
+
+```powershell
+Read-Host "SQL Server connection string" | ForEach-Object {
+    @{ 'ConnectionStrings:SqlServer' = $_ } | ConvertTo-Json | dotnet user-secrets set
+}
+```
+
+Use the host port published by your Docker container and the name of the database you created. For local development, use encryption and trust the local server certificate when required.
+
+Run with SQL Server in Development mode. The command-line setting applies to this run only.
+
+```powershell
+dotnet run -- --environment Development --Database:Provider=SqlServer
+```
+
+For other environments, supply `ConnectionStrings__SqlServer` through the environment. Each provider stores its own data. Switching providers does not transfer records.
+
+For an existing SQL Server database, run the [consumption index script](scripts/sqlserver/consumption-index.sql) in that database. See the [performance report](docs/database-performance-report.md) for the benchmark data, execution plans and Query Store results.
+
+The [SSIS food import guide](ssis/README.md) covers Excel ingestion, validation, duplicate handling and verification in a separate SQL Server database.
 
 Swagger documentation is available at the `/swagger` route while the application is running.
+
+## Verification
+
+The final build completed with zero errors and zero warnings. Both database providers passed 16 HTTP regression checks covering authentication, profile updates, food API operations, consumption tracking, nutrition totals and persistence across restarts. SQLite also passed its integrity check on an existing database and a clean installation.
+
+The Turkish locale has a known decimal separator issue in the consumption form. The application reads `1.1` as `11`, while `1,1` produces the intended quantity. The [report](docs/database-performance-report.md) records the observed totals for both providers.
 
 ## Repository Structure
 
 ```text
+docs/                  Performance report and actual execution plans
+scripts/               Benchmark and SQL Server index scripts
+ssis/                  SSIS package, sample Excel workbook and SQL scripts
 Controllers/
 ├── AccountController.cs
 ├── DashboardController.cs

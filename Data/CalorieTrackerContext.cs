@@ -15,6 +15,17 @@ namespace CalorieTracker.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            if (Database.IsSqlServer())
+            {
+                // Match SQLite's case-sensitive username comparisons.
+                modelBuilder.Entity<User>().Property(u => u.Username)
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                modelBuilder.Entity<Consumption>()
+                    .HasIndex(c => new { c.UserId, c.Date, c.MealType })
+                    .IncludeProperties(c => new { c.FoodId, c.Amount });
+            }
+
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Username)
                 .IsUnique();
