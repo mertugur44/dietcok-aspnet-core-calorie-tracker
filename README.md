@@ -137,6 +137,8 @@ dotnet run -- --environment Development --Database:Provider=SqlServer
 
 For other environments, supply `ConnectionStrings__SqlServer` through the environment. Each provider stores its own data. Switching providers does not transfer records.
 
+For an existing SQL Server database, run the [consumption index script](scripts/sqlserver/consumption-index.sql) in that database. See the [performance report](docs/database-performance-report.md) for the benchmark data, execution plans and Query Store results.
+
 Swagger documentation is available at the `/swagger` route while the application is running.
 
 ## Repository Structure
