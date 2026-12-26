@@ -174,7 +174,7 @@ Swagger documentation is available at the `/swagger` route while the application
 
 The final build completed with zero errors and zero warnings. Both database providers passed 16 HTTP regression checks covering authentication, profile updates, food API operations, consumption tracking, nutrition totals and persistence across restarts. SQLite also passed its integrity check on an existing database and a clean installation.
 
-The Turkish locale has a known decimal separator issue in the consumption form. The application reads `1.1` as `11`, while `1,1` produces the intended quantity. The [report](docs/database-performance-report.md) records the observed totals for both providers.
+To check both decimal separators, run `python tests/decimal_separator.py http://localhost:5000` against a disposable instance with the default food list. Substitute the application's URL. The tests create a user and verify the saved quantities and daily and monthly nutrition totals.
 
 ## Repository Structure
 
