@@ -90,7 +90,7 @@ SQLite ve SQL Server'da 16 ortak HTTP kontrolü geçti. Kayıt, yinelenen kullan
 
 Mart 2025 ve Şubat 2024 aylık HTML çıktıları ile boş gün çıktısı eşleşti. Dolu gün için aynı öğündeki kayıt sırası değişebildi. Her öğünün satırları karşılaştırma öncesinde sıralandığında HTML eşleşti. Sorgu yalnızca öğün türüne göre sıralama tanımlıyor.
 
-**Ondalık ayraç sorunu** – Türkçe ortamda `1.1` girdisi `11` olarak işlendi ve muz için 979 kcal üretildi. `1,1` girdisi günlük 97 kcal, öğün toplamında 98 kcal verdi. Bu davranış başlangıç sürümünde ve iki sağlayıcıda da gözlendi. Bu aşamada değiştirilmedi.
+**Ondalık ayraç düzeltmesi (Issue #2)** – Türkçe ortamda `1.1` daha önce `11` olarak kaydediliyordu. Düzeltme sonrası SQLite ve SQL Server'da hem `1.1` hem `1,1` girdisinin sayısal `1.1` olarak saklandığı doğrudan veritabanından doğrulandı. Her iki girişte de muz için günlük ve aylık toplam 97 kcal, öğün toplamı 98 kcal oldu. Günlük protein, karbonhidrat ve yağ değerleri sırasıyla 1,2 g, 25,1 g ve 0,3 g olarak görüntülendi. Her sağlayıcıda 16 mevcut HTTP kontrolü ve [iki yeni regresyon testi](../tests/decimal_separator.py) geçti.
 
 ## SSIS ile Excel'den besin aktarımı
 

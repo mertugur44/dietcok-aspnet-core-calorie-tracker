@@ -186,7 +186,7 @@ namespace CalorieTracker.Controllers
 
         [HttpPost]
         [Route("consumption/add")]
-        public async Task<IActionResult> AddConsumption(string date, long foodId, MealType mealType, double amount)
+        public async Task<IActionResult> AddConsumption(string date, long foodId, MealType mealType, string? amount)
         {
             if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out var localDate))
             {
@@ -200,13 +200,20 @@ namespace CalorieTracker.Controllers
             var food = await _context.Foods.FindAsync(foodId);
             if (food == null) return NotFound("Besin bulunamadı.");
 
+            // Both separators represent decimals here. Never interpret either as a thousands separator.
+            if (!double.TryParse(amount?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture,
+                    out var quantity) || !double.IsFinite(quantity))
+            {
+                return BadRequest("Geçersiz miktar.");
+            }
+
             var consumption = new Consumption
             {
                 UserId = user.Id,
                 FoodId = food.Id,
                 Date = localDate,
                 MealType = mealType,
-                Amount = amount
+                Amount = quantity
             };
 
             _context.Consumptions.Add(consumption);
