@@ -1,24 +1,26 @@
 using CalorieTracker.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
-builder.Services.AddDbContext<CalorieTrackerContext>(options =>
+builder.Services.AddDbContext<CalorieTrackerContext>((serviceProvider, options) =>
 {
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var provider = configuration["Database:Provider"] ?? "Sqlite";
+
     if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
     {
-        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")
+        options.UseSqlite(configuration.GetConnectionString("DefaultConnection")
             ?? "Data Source=calorietracker.db");
     }
     else if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
     {
-        var connection = builder.Configuration.GetConnectionString("SqlServer");
+        var connection = configuration.GetConnectionString("SqlServer");
         if (string.IsNullOrWhiteSpace(connection))
         {
             throw new InvalidOperationException("ConnectionStrings:SqlServer is required for SQL Server.");
@@ -99,3 +101,5 @@ app.MapControllerRoute(
     pattern: "{controller=Dashboard}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program { }
