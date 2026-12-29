@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CalorieTracker.Controllers
 {
     [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class DashboardController : Controller
     {
         private readonly ICurrentUserService _currentUserService;
@@ -27,6 +28,10 @@ namespace CalorieTracker.Controllers
             if (user == null) return RedirectToAction("Login", "Account");
 
             var data = await _dashboardService.GetMonthlyDashboardAsync(user, year, month, cancellationToken);
+            if (data == null)
+            {
+                return BadRequest("Geçersiz yıl veya ay.");
+            }
 
             ViewBag.Username = user.Username;
             ViewBag.CurrentMonthName = data.MonthNameTr;
@@ -92,6 +97,7 @@ namespace CalorieTracker.Controllers
             return status switch
             {
                 AddConsumptionStatus.InvalidDate => BadRequest("Geçersiz tarih."),
+                AddConsumptionStatus.InvalidMealType => BadRequest("Geçersiz öğün tipi."),
                 AddConsumptionStatus.FoodNotFound => NotFound("Besin bulunamadı."),
                 AddConsumptionStatus.InvalidAmount => BadRequest("Geçersiz miktar."),
                 _ => RedirectToAction("DailyView", new { date })
@@ -102,6 +108,11 @@ namespace CalorieTracker.Controllers
         [Route("consumption/delete")]
         public async Task<IActionResult> DeleteConsumption(long id, string date, CancellationToken cancellationToken)
         {
+            if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out _))
+            {
+                return BadRequest("Geçersiz tarih.");
+            }
+
             var user = await _currentUserService.GetCurrentUserAsync(User, trackChanges: false, cancellationToken);
             if (user == null) return RedirectToAction("Login", "Account");
 

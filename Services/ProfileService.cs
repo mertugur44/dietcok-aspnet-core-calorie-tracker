@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CalorieTracker.Services;
 
+public sealed record GoalUpdateResult(bool Succeeded, bool UserNotFound = false, string? ErrorMessage = null);
+
 public interface IProfileService
 {
-    Task<bool> UpdateGoalsAsync(
+    Task<GoalUpdateResult> UpdateGoalsAsync(
         long userId,
         int dailyCalorieGoal,
         int? dailyProteinGoal,
@@ -23,7 +25,7 @@ public sealed class ProfileService : IProfileService
         _context = context;
     }
 
-    public async Task<bool> UpdateGoalsAsync(
+    public async Task<GoalUpdateResult> UpdateGoalsAsync(
         long userId,
         int dailyCalorieGoal,
         int? dailyProteinGoal,
@@ -31,10 +33,21 @@ public sealed class ProfileService : IProfileService
         int? dailyFatGoal,
         CancellationToken cancellationToken = default)
     {
+        var validationError = InputValidator.ValidateGoals(
+            dailyCalorieGoal,
+            dailyProteinGoal,
+            dailyCarbGoal,
+            dailyFatGoal);
+
+        if (validationError != null)
+        {
+            return new GoalUpdateResult(false, ErrorMessage: validationError);
+        }
+
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user == null)
         {
-            return false;
+            return new GoalUpdateResult(false, UserNotFound: true);
         }
 
         user.DailyCalorieGoal = dailyCalorieGoal;
@@ -43,6 +56,6 @@ public sealed class ProfileService : IProfileService
         user.DailyFatGoal = dailyFatGoal;
 
         await _context.SaveChangesAsync(cancellationToken);
-        return true;
+        return new GoalUpdateResult(true);
     }
 }

@@ -30,13 +30,14 @@ public enum AddConsumptionStatus
 {
     Success,
     InvalidDate,
+    InvalidMealType,
     FoodNotFound,
     InvalidAmount
 }
 
 public interface IDashboardService
 {
-    Task<MonthlyDashboardResult> GetMonthlyDashboardAsync(User user, int? year, int? month, CancellationToken cancellationToken = default);
+    Task<MonthlyDashboardResult?> GetMonthlyDashboardAsync(User user, int? year, int? month, CancellationToken cancellationToken = default);
     Task<DailyViewResult> GetDailyViewAsync(User user, DateOnly localDate, CancellationToken cancellationToken = default);
     Task<AddConsumptionStatus> AddConsumptionAsync(long userId, string date, long foodId, MealType mealType, string? amount, CancellationToken cancellationToken = default);
     Task<bool> DeleteConsumptionAsync(long userId, long consumptionId, CancellationToken cancellationToken = default);
@@ -51,7 +52,7 @@ public sealed class DashboardService : IDashboardService
         _context = context;
     }
 
-    public async Task<MonthlyDashboardResult> GetMonthlyDashboardAsync(
+    public async Task<MonthlyDashboardResult?> GetMonthlyDashboardAsync(
         User user,
         int? year,
         int? month,
@@ -60,6 +61,11 @@ public sealed class DashboardService : IDashboardService
         var now = DateTime.Now;
         int targetYear = year ?? now.Year;
         int targetMonth = month ?? now.Month;
+
+        if (!InputValidator.IsValidYearMonth(targetYear, targetMonth))
+        {
+            return null;
+        }
 
         var startDate = new DateOnly(targetYear, targetMonth, 1);
         var endDate = startDate.AddMonths(1).AddDays(-1);
@@ -85,7 +91,7 @@ public sealed class DashboardService : IDashboardService
                 g => g.Key,
                 g => new
                 {
-                    Calories = g.Sum(c => NutritionCalculator.CalculateDailyItemCalories(c.Calories, c.Amount)),
+                    Calories = g.Sum(c => NutritionCalculator.CalculateCalories(c.Calories, c.Amount)),
                     Protein = g.Sum(c => NutritionCalculator.CalculateMacro(c.Protein, c.Amount)),
                     Carbs = g.Sum(c => NutritionCalculator.CalculateMacro(c.Carbs, c.Amount)),
                     Fat = g.Sum(c => NutritionCalculator.CalculateMacro(c.Fat, c.Amount))
@@ -177,11 +183,11 @@ public sealed class DashboardService : IDashboardService
         var mealTotals = new Dictionary<MealType, int>();
         foreach (var kvp in groupedConsumptions)
         {
-            int sum = kvp.Value.Sum(c => NutritionCalculator.CalculateMealItemCalories(c.Food.Calories, c.Amount));
+            int sum = kvp.Value.Sum(c => NutritionCalculator.CalculateCalories(c.Food.Calories, c.Amount));
             mealTotals[kvp.Key] = sum;
         }
 
-        int totalCalories = consumptions.Sum(c => NutritionCalculator.CalculateDailyItemCalories(c.Food.Calories, c.Amount));
+        int totalCalories = mealTotals.Values.Sum();
         bool isOverLimit = totalCalories > user.DailyCalorieGoal;
 
         double totalProtein = consumptions.Sum(c => NutritionCalculator.CalculateMacro(c.Food.Protein, c.Amount));
@@ -214,6 +220,11 @@ public sealed class DashboardService : IDashboardService
         if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out var localDate))
         {
             return AddConsumptionStatus.InvalidDate;
+        }
+
+        if (!InputValidator.IsValidMealType(mealType))
+        {
+            return AddConsumptionStatus.InvalidMealType;
         }
 
         var foodExists = await _context.Foods.AnyAsync(f => f.Id == foodId, cancellationToken);

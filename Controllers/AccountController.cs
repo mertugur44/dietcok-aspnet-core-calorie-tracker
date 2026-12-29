@@ -3,9 +3,11 @@ using CalorieTracker.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CalorieTracker.Controllers
 {
+    [AutoValidateAntiforgeryToken]
     public class AccountController : Controller
     {
         private readonly IAccountService _accountService;
@@ -32,6 +34,7 @@ namespace CalorieTracker.Controllers
         }
 
         [HttpPost]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> Login(LoginViewModel model, CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
@@ -96,7 +99,6 @@ namespace CalorieTracker.Controllers
         }
 
         [HttpPost]
-        [HttpGet]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

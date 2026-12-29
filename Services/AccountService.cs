@@ -44,6 +44,17 @@ public sealed class AccountService : IAccountService
         int dailyCalorieGoal,
         CancellationToken cancellationToken = default)
     {
+        if (!InputValidator.IsValidPassword(password))
+        {
+            return new RegisterResult(false, "Password", "Şifre en az 8 karakter olmalıdır.");
+        }
+
+        var goalError = InputValidator.ValidateGoals(dailyCalorieGoal, null, null, null);
+        if (goalError != null)
+        {
+            return new RegisterResult(false, "DailyCalorieGoal", goalError);
+        }
+
         var userExists = await _context.Users.AnyAsync(u => u.Username == username, cancellationToken);
         if (userExists)
         {

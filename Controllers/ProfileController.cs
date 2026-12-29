@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CalorieTracker.Controllers
 {
     [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class ProfileController : Controller
     {
         private readonly ICurrentUserService _currentUserService;
@@ -45,13 +46,18 @@ namespace CalorieTracker.Controllers
             var user = await _currentUserService.GetCurrentUserAsync(User, trackChanges: false, cancellationToken);
             if (user == null) return RedirectToAction("Login", "Account");
 
-            await _profileService.UpdateGoalsAsync(
+            var result = await _profileService.UpdateGoalsAsync(
                 user.Id,
                 dailyCalorieGoal,
                 dailyProteinGoal,
                 dailyCarbGoal,
                 dailyFatGoal,
                 cancellationToken);
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(result.ErrorMessage ?? "Geçersiz hedef değerleri.");
+            }
 
             return RedirectToAction("Index", new { success = "true" });
         }

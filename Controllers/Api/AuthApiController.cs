@@ -2,6 +2,7 @@ using CalorieTracker.Models;
 using CalorieTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CalorieTracker.Controllers.Api
 {
@@ -20,6 +21,7 @@ namespace CalorieTracker.Controllers.Api
 
         [HttpPost("token")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [ProducesResponseType(typeof(TokenResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         public async Task<ActionResult<TokenResponse>> CreateToken(
