@@ -8,9 +8,17 @@ namespace CalorieTracker.Data
     {
         public static void Initialize(CalorieTrackerContext context, IConfiguration? configuration = null)
         {
+            var runMigrationsOnStartup = !string.Equals(
+                configuration?["Database:RunMigrationsOnStartup"],
+                "false",
+                StringComparison.OrdinalIgnoreCase);
+
             if (context.Database.IsSqlServer())
             {
-                context.Database.Migrate();
+                if (runMigrationsOnStartup)
+                {
+                    context.Database.Migrate();
+                }
             }
             else
             {
