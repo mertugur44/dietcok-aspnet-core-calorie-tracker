@@ -2,6 +2,8 @@ using System.Security.Claims;
 using CalorieTracker.Data;
 using CalorieTracker.Models;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CalorieTracker.Services;
@@ -17,6 +19,7 @@ public interface IAccountService
 
 public sealed class AccountService : IAccountService
 {
+    private const string DuplicateUsernameMessage = "Bu kullanıcı adı zaten alınmış.";
     private readonly CalorieTrackerContext _context;
 
     public AccountService(CalorieTrackerContext context)
@@ -58,7 +61,7 @@ public sealed class AccountService : IAccountService
         var userExists = await _context.Users.AnyAsync(u => u.Username == username, cancellationToken);
         if (userExists)
         {
-            return new RegisterResult(false, "Username", "Bu kullanıcı adı zaten alınmış.");
+            return new RegisterResult(false, "Username", DuplicateUsernameMessage);
         }
 
         var user = new User
@@ -69,7 +72,14 @@ public sealed class AccountService : IAccountService
         };
 
         _context.Users.Add(user);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueUsernameViolation(ex))
+        {
+            return new RegisterResult(false, "Username", DuplicateUsernameMessage);
+        }
 
         return new RegisterResult(true);
     }
@@ -85,5 +95,17 @@ public sealed class AccountService : IAccountService
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         return new ClaimsPrincipal(identity);
+    }
+
+    public static bool IsUniqueUsernameViolation(DbUpdateException exception)
+    {
+        return exception.InnerException switch
+        {
+            SqlException sqlEx => sqlEx.Number is 2601 or 2627,
+            SqliteException sqliteEx => sqliteEx.SqliteErrorCode == 19
+                && (sqliteEx.SqliteExtendedErrorCode == 2067
+                    || sqliteEx.Message.Contains("UNIQUE constraint failed: Users.Username", StringComparison.OrdinalIgnoreCase)),
+            _ => false
+        };
     }
 }

@@ -59,6 +59,11 @@ namespace CalorieTracker.Controllers
                 dailyFatGoal,
                 cancellationToken);
 
+            if (result.UserNotFound)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
             if (!result.Succeeded)
             {
                 return BadRequest(result.ErrorMessage ?? "Geçersiz hedef değerleri.");
