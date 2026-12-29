@@ -1,3 +1,4 @@
+using System.Data;
 using CalorieTracker.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,10 +15,56 @@ namespace CalorieTracker.Data
             else
             {
                 context.Database.EnsureCreated();
+                EnsureSqliteSchemaIsCurrent(context);
             }
 
             SeedFoods(context);
             SeedAdminUser(context, configuration);
+        }
+
+        private static void EnsureSqliteSchemaIsCurrent(CalorieTrackerContext context)
+        {
+            var connection = context.Database.GetDbConnection();
+            var shouldClose = connection.State != ConnectionState.Open;
+            if (shouldClose)
+            {
+                connection.Open();
+            }
+
+            try
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = "PRAGMA table_info('Users');";
+
+                var hasUsersTable = false;
+                var hasRoleColumn = false;
+
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    hasUsersTable = true;
+                    var columnName = reader.GetString(1);
+                    if (string.Equals(columnName, nameof(User.Role), StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasRoleColumn = true;
+                        break;
+                    }
+                }
+
+                if (hasUsersTable && !hasRoleColumn)
+                {
+                    throw new InvalidOperationException(
+                        "The existing SQLite database schema is outdated (missing 'Users.Role' column). " +
+                        "Back up or delete the old SQLite .db file (default: calorietracker.db) and restart the application to recreate it.");
+                }
+            }
+            finally
+            {
+                if (shouldClose)
+                {
+                    connection.Close();
+                }
+            }
         }
 
         private static void SeedFoods(CalorieTrackerContext context)
@@ -73,11 +120,14 @@ namespace CalorieTracker.Data
                     DailyCalorieGoal = 2000
                 });
                 context.SaveChanges();
+                return;
             }
-            else if (!string.Equals(existing.Role, UserRoles.Admin, StringComparison.Ordinal))
+
+            if (!string.Equals(existing.Role, UserRoles.Admin, StringComparison.Ordinal))
             {
-                existing.Role = UserRoles.Admin;
-                context.SaveChanges();
+                throw new InvalidOperationException(
+                    $"AdminSeed:Username ('{adminUsername}') already exists as a non-admin user. " +
+                    "Refusing to elevate an existing user account to Admin. Configure a different AdminSeed:Username.");
             }
         }
     }

@@ -71,27 +71,4 @@ public sealed class InputValidatorTests
         var error = InputValidator.ValidateGoals(calories, protein, carbs, fat);
         Assert.Equal(expectedValid, error == null);
     }
-
-    [Theory]
-    [InlineData("Elma", 0, null, null, null, true)]
-    [InlineData("Biftek", 10000, 1000.0, 1000.0, 1000.0, true)]
-    [InlineData("", 100, null, null, null, false)]
-    [InlineData("   ", 100, null, null, null, false)]
-    [InlineData("Elma", -1, null, null, null, false)]
-    [InlineData("Elma", 10001, null, null, null, false)]
-    [InlineData("Elma", 100, -0.1, null, null, false)]
-    [InlineData("Elma", 100, 1000.1, null, null, false)]
-    [InlineData("Elma", 100, null, -1.0, null, false)]
-    [InlineData("Elma", 100, null, null, 1001.0, false)]
-    public void ValidateFoodValues_BoundaryValues_ValidateAsExpected(
-        string? name,
-        int calories,
-        double? protein,
-        double? carbs,
-        double? fat,
-        bool expectedValid)
-    {
-        var error = InputValidator.ValidateFoodValues(name, calories, protein, carbs, fat);
-        Assert.Equal(expectedValid, error == null);
-    }
 }

@@ -50,35 +50,4 @@ public static class InputValidator
 
         return null;
     }
-
-    public static string? ValidateFoodValues(string? name, int calories, double? protein, double? carbs, double? fat)
-    {
-        var trimmed = name?.Trim();
-        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > 200)
-        {
-            return "Besin adı 1 ile 200 karakter arasında olmalıdır.";
-        }
-
-        if (calories is < 0 or > 10000)
-        {
-            return "Kalori değeri 0 ile 10000 arasında olmalıdır.";
-        }
-
-        if (protein is < 0 or > 1000 || (protein.HasValue && !double.IsFinite(protein.Value)))
-        {
-            return "Protein değeri 0 ile 1000 arasında olmalıdır.";
-        }
-
-        if (carbs is < 0 or > 1000 || (carbs.HasValue && !double.IsFinite(carbs.Value)))
-        {
-            return "Karbonhidrat değeri 0 ile 1000 arasında olmalıdır.";
-        }
-
-        if (fat is < 0 or > 1000 || (fat.HasValue && !double.IsFinite(fat.Value)))
-        {
-            return "Yağ değeri 0 ile 1000 arasında olmalıdır.";
-        }
-
-        return null;
-    }
 }

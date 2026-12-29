@@ -144,6 +144,22 @@ dotnet run
 
 SQLite is the default provider. On first startup, `DbInitializer` creates the database and seeds the food list. The SQLite file defaults to `calorietracker.db`.
 
+> **Upgrading from an older SQLite database:** If you have an existing `calorietracker.db` created before user roles were added (missing the `Users.Role` column), the application will refuse to start with an error rather than deleting your file automatically. Back up or remove the old `.db` file and restart the application to recreate it with the current schema.
+
+### API JWT and Admin Seed Configuration
+
+`POST /api/FoodApi` and `DELETE /api/FoodApi/{id}` require an `Admin` Bearer JWT issued by `POST /api/auth/token`. Store the signing key (at least 32 bytes) and optional initial admin credentials outside the repository using .NET User Secrets (in Development) or environment variables (`Jwt__SigningKey`, `AdminSeed__Username`, `AdminSeed__Password`):
+
+```powershell
+@{
+    'Jwt:SigningKey'     = Read-Host "JWT signing key (32+ chars)"
+    'AdminSeed:Username' = Read-Host "Initial admin username"
+    'AdminSeed:Password' = Read-Host "Initial admin password (8+ chars)"
+} | ConvertTo-Json | dotnet user-secrets set
+```
+
+If `AdminSeed:Username` already belongs to a non-admin account, startup stops with an error and will never elevate that user to `Admin`.
+
 ### SQL Server development
 
 Use a dedicated SQL Server database. The development login needs permission to create the schema on first startup. Store the connection string outside the repository using .NET User Secrets. In PowerShell, enter the connection string at the prompt to keep it out of shell history.
