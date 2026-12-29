@@ -36,6 +36,7 @@ jobs:
           dotnet test CalorieTracker.sln
           --no-build
           --configuration Release
+          --settings tests/CalorieTracker.IntegrationTests/coverlet.runsettings
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
           --logger "trx;LogFileName=test-results.trx"

@@ -27,8 +27,8 @@ The application is built with **ASP.NET Core MVC and C#**, using Entity Framewor
 
 | Area | Technologies |
 | --- | --- |
-| Backend | C#, .NET 8, ASP.NET Core MVC |
-| Data Access | Entity Framework Core 8, LINQ |
+| Backend | C#, .NET 10, ASP.NET Core MVC |
+| Data Access | Entity Framework Core 10, LINQ |
 | Database | SQLite (default), SQL Server 2022 Developer, T-SQL |
 | Local SQL Server | Docker with a persistent data volume |
 | Performance analysis | Actual execution plans, Query Store, SQL Server Profiler |
@@ -125,7 +125,7 @@ Passwords are hashed using **BCrypt.Net-Next** before being stored in the databa
 
 ### Requirements
 
-- .NET 8 SDK
+- .NET 10 SDK
 - Git
 
 Clone the repository:
