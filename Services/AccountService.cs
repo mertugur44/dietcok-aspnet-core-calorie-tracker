@@ -1,0 +1,77 @@
+using System.Security.Claims;
+using CalorieTracker.Data;
+using CalorieTracker.Models;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+
+namespace CalorieTracker.Services;
+
+public sealed record RegisterResult(bool Succeeded, string? ErrorField = null, string? ErrorMessage = null);
+
+public interface IAccountService
+{
+    Task<User?> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default);
+    Task<RegisterResult> RegisterAsync(string username, string password, int dailyCalorieGoal, CancellationToken cancellationToken = default);
+    ClaimsPrincipal CreateCookiePrincipal(User user);
+}
+
+public sealed class AccountService : IAccountService
+{
+    private readonly CalorieTrackerContext _context;
+
+    public AccountService(CalorieTrackerContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<User?> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default)
+    {
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Username == username, cancellationToken);
+
+        if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.Password))
+        {
+            return null;
+        }
+
+        return user;
+    }
+
+    public async Task<RegisterResult> RegisterAsync(
+        string username,
+        string password,
+        int dailyCalorieGoal,
+        CancellationToken cancellationToken = default)
+    {
+        var userExists = await _context.Users.AnyAsync(u => u.Username == username, cancellationToken);
+        if (userExists)
+        {
+            return new RegisterResult(false, "Username", "Bu kullanıcı adı zaten alınmış.");
+        }
+
+        var user = new User
+        {
+            Username = username,
+            Password = BCrypt.Net.BCrypt.HashPassword(password),
+            DailyCalorieGoal = dailyCalorieGoal
+        };
+
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new RegisterResult(true);
+    }
+
+    public ClaimsPrincipal CreateCookiePrincipal(User user)
+    {
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.Name, user.Username),
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+        };
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        return new ClaimsPrincipal(identity);
+    }
+}

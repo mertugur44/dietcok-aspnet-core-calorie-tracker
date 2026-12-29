@@ -1,7 +1,6 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CalorieTracker.Data;
 using CalorieTracker.Models;
+using CalorieTracker.Services;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CalorieTracker.Controllers.Api
 {
@@ -9,36 +8,25 @@ namespace CalorieTracker.Controllers.Api
     [ApiController]
     public class FoodApiController : ControllerBase
     {
-        private readonly CalorieTrackerContext _context;
+        private readonly IFoodService _foodService;
 
-        public FoodApiController(CalorieTrackerContext context)
+        public FoodApiController(IFoodService foodService)
         {
-            _context = context;
+            _foodService = foodService;
         }
 
         // GET: api/FoodApi
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Food>>> GetFoods()
+        public async Task<ActionResult<IEnumerable<Food>>> GetFoods(CancellationToken cancellationToken)
         {
-            return await _context.Foods
-                .Select(f => new Food
-                {
-                    Id = f.Id,
-                    Name = f.Name,
-                    Calories = f.Calories,
-                    Protein = f.Protein,
-                    Carbs = f.Carbs,
-                    Fat = f.Fat
-                })
-                .ToListAsync();
+            return await _foodService.GetAllAsync(cancellationToken);
         }
 
         // GET: api/FoodApi/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Food>> GetFood(long id)
+        public async Task<ActionResult<Food>> GetFood(long id, CancellationToken cancellationToken)
         {
-            var food = await _context.Foods.FindAsync(id);
-
+            var food = await _foodService.GetByIdAsync(id, cancellationToken);
             if (food == null)
             {
                 return NotFound("Besin bulunamadı.");
@@ -49,31 +37,26 @@ namespace CalorieTracker.Controllers.Api
 
         // POST: api/FoodApi
         [HttpPost]
-        public async Task<ActionResult<Food>> PostFood(Food food)
+        public async Task<ActionResult<Food>> PostFood(Food food, CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            _context.Foods.Add(food);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetFood), new { id = food.Id }, food);
+            var created = await _foodService.CreateAsync(food, cancellationToken);
+            return CreatedAtAction(nameof(GetFood), new { id = created.Id }, created);
         }
 
         // DELETE: api/FoodApi/5
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteFood(long id)
+        public async Task<IActionResult> DeleteFood(long id, CancellationToken cancellationToken)
         {
-            var food = await _context.Foods.FindAsync(id);
-            if (food == null)
+            var deleted = await _foodService.DeleteAsync(id, cancellationToken);
+            if (!deleted)
             {
                 return NotFound("Besin bulunamadı.");
             }
-
-            _context.Foods.Remove(food);
-            await _context.SaveChangesAsync();
 
             return NoContent();
         }

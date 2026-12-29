@@ -2,7 +2,7 @@
     var username = ViewBag.Username;
     var currentMonthName = ViewBag.CurrentMonthName;
     var currentYear = ViewBag.CurrentYear;
-    var weeks = ViewBag.Weeks as List<List<CalorieTracker.Controllers.CalendarDay?>>;
+    var weeks = ViewBag.Weeks as List<List<CalorieTracker.Models.CalendarDay?>>;
     var user = ViewBag.User as CalorieTracker.Models.User;
 
     int prevMonth = ViewBag.PrevMonth;
@@ -38,7 +38,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (var week in weeks ?? new List<List<CalorieTracker.Controllers.CalendarDay?>>())
+            @foreach (var week in weeks ?? new List<List<CalorieTracker.Models.CalendarDay?>>())
             {
                 <tr>
                     @foreach (var day in week)

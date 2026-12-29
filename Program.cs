@@ -1,4 +1,5 @@
 using CalorieTracker.Data;
+using CalorieTracker.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -33,6 +34,12 @@ builder.Services.AddDbContext<CalorieTrackerContext>((serviceProvider, options) 
         throw new InvalidOperationException("Database:Provider must be Sqlite or SqlServer.");
     }
 });
+
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IFoodService, FoodService>();
 
 // Authentication Configuration
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
