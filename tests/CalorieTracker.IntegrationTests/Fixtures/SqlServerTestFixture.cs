@@ -31,8 +31,7 @@ public sealed class SqlServerWebApplicationFactory : WebApplicationFactory<Progr
 
 public sealed class SqlServerTestFixture : IAsyncLifetime
 {
-    private readonly MsSqlContainer _container = new MsSqlBuilder()
-        .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
+    private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
         .Build();
 
     public SqlServerWebApplicationFactory Factory { get; private set; } = null!;
