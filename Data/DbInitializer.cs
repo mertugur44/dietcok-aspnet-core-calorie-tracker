@@ -1,4 +1,5 @@
 using CalorieTracker.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace CalorieTracker.Data
 {
@@ -6,7 +7,14 @@ namespace CalorieTracker.Data
     {
         public static void Initialize(CalorieTrackerContext context)
         {
-            context.Database.EnsureCreated();
+            if (context.Database.IsSqlServer())
+            {
+                context.Database.Migrate();
+            }
+            else
+            {
+                context.Database.EnsureCreated();
+            }
 
             // Look for any foods.
             if (context.Foods.Any())
