@@ -5,7 +5,7 @@ namespace CalorieTracker.Data
 {
     public static class DbInitializer
     {
-        public static void Initialize(CalorieTrackerContext context)
+        public static void Initialize(CalorieTrackerContext context, IConfiguration? configuration = null)
         {
             if (context.Database.IsSqlServer())
             {
@@ -16,10 +16,15 @@ namespace CalorieTracker.Data
                 context.Database.EnsureCreated();
             }
 
-            // Look for any foods.
+            SeedFoods(context);
+            SeedAdminUser(context, configuration);
+        }
+
+        private static void SeedFoods(CalorieTrackerContext context)
+        {
             if (context.Foods.Any())
             {
-                return;   // DB has been seeded
+                return;
             }
 
             var foods = new Food[]
@@ -40,6 +45,40 @@ namespace CalorieTracker.Data
 
             context.Foods.AddRange(foods);
             context.SaveChanges();
+        }
+
+        private static void SeedAdminUser(CalorieTrackerContext context, IConfiguration? configuration)
+        {
+            if (configuration == null)
+            {
+                return;
+            }
+
+            var adminUsername = configuration["AdminSeed:Username"]?.Trim();
+            var adminPassword = configuration["AdminSeed:Password"];
+
+            if (string.IsNullOrWhiteSpace(adminUsername) || string.IsNullOrWhiteSpace(adminPassword))
+            {
+                return;
+            }
+
+            var existing = context.Users.FirstOrDefault(u => u.Username == adminUsername);
+            if (existing == null)
+            {
+                context.Users.Add(new User
+                {
+                    Username = adminUsername,
+                    Password = BCrypt.Net.BCrypt.HashPassword(adminPassword),
+                    Role = UserRoles.Admin,
+                    DailyCalorieGoal = 2000
+                });
+                context.SaveChanges();
+            }
+            else if (!string.Equals(existing.Role, UserRoles.Admin, StringComparison.Ordinal))
+            {
+                existing.Role = UserRoles.Admin;
+                context.SaveChanges();
+            }
         }
     }
 }

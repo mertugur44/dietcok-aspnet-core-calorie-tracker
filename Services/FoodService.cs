@@ -4,12 +4,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CalorieTracker.Services;
 
+public enum FoodDeleteStatus
+{
+    Deleted,
+    NotFound,
+    InUse
+}
+
 public interface IFoodService
 {
-    Task<List<Food>> GetAllAsync(CancellationToken cancellationToken = default);
-    Task<Food?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
-    Task<Food> CreateAsync(Food food, CancellationToken cancellationToken = default);
-    Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default);
+    Task<List<FoodResponse>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<FoodResponse?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
+    Task<FoodResponse> CreateAsync(CreateFoodRequest request, CancellationToken cancellationToken = default);
+    Task<FoodDeleteStatus> DeleteAsync(long id, CancellationToken cancellationToken = default);
 }
 
 public sealed class FoodService : IFoodService
@@ -21,46 +28,63 @@ public sealed class FoodService : IFoodService
         _context = context;
     }
 
-    public Task<List<Food>> GetAllAsync(CancellationToken cancellationToken = default)
+    public Task<List<FoodResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return _context.Foods
             .AsNoTracking()
-            .Select(f => new Food
-            {
-                Id = f.Id,
-                Name = f.Name,
-                Calories = f.Calories,
-                Protein = f.Protein,
-                Carbs = f.Carbs,
-                Fat = f.Fat
-            })
+            .Select(f => new FoodResponse(f.Id, f.Name, f.Calories, f.Protein, f.Carbs, f.Fat))
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<Food?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+    public Task<FoodResponse?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
     {
-        return await _context.Foods
+        return _context.Foods
             .AsNoTracking()
-            .FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
+            .Where(f => f.Id == id)
+            .Select(f => new FoodResponse(f.Id, f.Name, f.Calories, f.Protein, f.Carbs, f.Fat))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Food> CreateAsync(Food food, CancellationToken cancellationToken = default)
+    public async Task<FoodResponse> CreateAsync(CreateFoodRequest request, CancellationToken cancellationToken = default)
     {
+        var food = new Food
+        {
+            Name = request.Name.Trim(),
+            Calories = request.Calories,
+            Protein = request.Protein,
+            Carbs = request.Carbs,
+            Fat = request.Fat
+        };
+
         _context.Foods.Add(food);
         await _context.SaveChangesAsync(cancellationToken);
-        return food;
+
+        return new FoodResponse(food.Id, food.Name, food.Calories, food.Protein, food.Carbs, food.Fat);
     }
 
-    public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<FoodDeleteStatus> DeleteAsync(long id, CancellationToken cancellationToken = default)
     {
         var food = await _context.Foods.FindAsync([id], cancellationToken);
         if (food == null)
         {
-            return false;
+            return FoodDeleteStatus.NotFound;
+        }
+
+        var isReferenced = await _context.Consumptions.AnyAsync(c => c.FoodId == id, cancellationToken);
+        if (isReferenced)
+        {
+            return FoodDeleteStatus.InUse;
         }
 
         _context.Foods.Remove(food);
-        await _context.SaveChangesAsync(cancellationToken);
-        return true;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            return FoodDeleteStatus.Deleted;
+        }
+        catch (DbUpdateException)
+        {
+            return FoodDeleteStatus.InUse;
+        }
     }
 }

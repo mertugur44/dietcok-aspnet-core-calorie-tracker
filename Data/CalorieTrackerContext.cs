@@ -27,6 +27,11 @@ namespace CalorieTracker.Data
             }
 
             modelBuilder.Entity<User>()
+                .Property(u => u.Role)
+                .HasMaxLength(32)
+                .HasDefaultValue(UserRoles.User);
+
+            modelBuilder.Entity<User>()
                 .HasIndex(u => u.Username)
                 .IsUnique();
 
@@ -40,7 +45,7 @@ namespace CalorieTracker.Data
                 .HasOne(c => c.Food)
                 .WithMany(f => f.Consumptions)
                 .HasForeignKey(c => c.FoodId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

@@ -1,5 +1,7 @@
 using CalorieTracker.Models;
 using CalorieTracker.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CalorieTracker.Controllers.Api
@@ -17,48 +19,76 @@ namespace CalorieTracker.Controllers.Api
 
         // GET: api/FoodApi
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Food>>> GetFoods(CancellationToken cancellationToken)
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(IEnumerable<FoodResponse>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<FoodResponse>>> GetFoods(CancellationToken cancellationToken)
         {
-            return await _foodService.GetAllAsync(cancellationToken);
+            return Ok(await _foodService.GetAllAsync(cancellationToken));
         }
 
         // GET: api/FoodApi/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Food>> GetFood(long id, CancellationToken cancellationToken)
+        [HttpGet("{id:long}")]
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(FoodResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<FoodResponse>> GetFood(long id, CancellationToken cancellationToken)
         {
             var food = await _foodService.GetByIdAsync(id, cancellationToken);
             if (food == null)
             {
-                return NotFound("Besin bulunamadı.");
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Not Found",
+                    detail: "Besin bulunamadı.");
             }
 
-            return food;
+            return Ok(food);
         }
 
         // POST: api/FoodApi
         [HttpPost]
-        public async Task<ActionResult<Food>> PostFood(Food food, CancellationToken cancellationToken)
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = UserRoles.Admin)]
+        [ProducesResponseType(typeof(FoodResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult<FoodResponse>> PostFood(
+            [FromBody] CreateFoodRequest request,
+            CancellationToken cancellationToken)
         {
-            if (!ModelState.IsValid)
+            if (string.IsNullOrWhiteSpace(request.Name))
             {
-                return BadRequest(ModelState);
+                ModelState.AddModelError(nameof(request.Name), "Besin adı boşluklardan oluşamaz.");
+                return ValidationProblem(ModelState);
             }
 
-            var created = await _foodService.CreateAsync(food, cancellationToken);
+            var created = await _foodService.CreateAsync(request, cancellationToken);
             return CreatedAtAction(nameof(GetFood), new { id = created.Id }, created);
         }
 
         // DELETE: api/FoodApi/5
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:long}")]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = UserRoles.Admin)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> DeleteFood(long id, CancellationToken cancellationToken)
         {
-            var deleted = await _foodService.DeleteAsync(id, cancellationToken);
-            if (!deleted)
+            var status = await _foodService.DeleteAsync(id, cancellationToken);
+            return status switch
             {
-                return NotFound("Besin bulunamadı.");
-            }
-
-            return NoContent();
+                FoodDeleteStatus.NotFound => Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Not Found",
+                    detail: "Besin bulunamadı."),
+                FoodDeleteStatus.InUse => Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Conflict",
+                    detail: "Bu besin tüketim kayıtlarında kullanıldığı için silinemez."),
+                _ => NoContent()
+            };
         }
     }
 }
