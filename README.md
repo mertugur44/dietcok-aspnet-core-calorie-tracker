@@ -174,7 +174,11 @@ Swagger documentation is available at the `/swagger` route while the application
 
 The final build completed with zero errors and zero warnings. Both database providers passed 16 HTTP regression checks covering authentication, profile updates, food API operations, consumption tracking, nutrition totals and persistence across restarts. SQLite also passed its integrity check on an existing database and a clean installation.
 
-To check both decimal separators, run `python tests/decimal_separator.py http://localhost:5000` against a disposable instance with the default food list. Substitute the application's URL. The tests create a user and verify the saved quantities and daily and monthly nutrition totals.
+The integration test suite covers authentication, profile updates, food API operations, consumption tracking, daily and monthly totals, decimal separator handling (`1.1` and `1,1`), and SQLite startup. With Docker running (used by Testcontainers for SQL Server), run:
+
+```bash
+dotnet test
+```
 
 ## Repository Structure
 
