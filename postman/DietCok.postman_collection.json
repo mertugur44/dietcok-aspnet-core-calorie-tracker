@@ -1,0 +1,402 @@
+{
+  "info": {
+    "name": "DietCok ASP.NET Core API",
+    "description": "End-to-end API collection covering FoodApi CRUD, JWT authentication, RBAC (401/403/admin), validation (400), and in-use delete conflict (409). Supply credentials via environment or runtime variables; do not store real passwords or tokens here.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "adminUsername", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "userUsername", "value": "" },
+    { "key": "userPassword", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "usedFoodId", "value": "" },
+    { "key": "createdFoodId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. GET Foods (Anonymous)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "const foods = pm.response.json();",
+              "pm.test('Returns at least 12 seeded foods', function () { pm.expect(foods).to.be.an('array'); pm.expect(foods.length).to.be.at.least(12); });",
+              "const banana = foods.find(f => f.name === 'Muz (100g)');",
+              "pm.test('Seeded banana exists', function () { pm.expect(banana).to.not.be.undefined; });",
+              "if (!pm.collectionVariables.get('usedFoodId') && banana) { pm.collectionVariables.set('usedFoodId', banana.id); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/FoodApi"
+      }
+    },
+    {
+      "name": "2. GET Unknown Food (404 ProblemDetails)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Returns ProblemDetails content type', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/FoodApi/99999999"
+      }
+    },
+    {
+      "name": "3. POST Food Without Token (401 Unauthorized)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Unauth Food\",\n  \"calories\": 100,\n  \"protein\": 5.0,\n  \"carbs\": 10.0,\n  \"fat\": 2.0\n}"
+        },
+        "url": "{{baseUrl}}/api/FoodApi"
+      }
+    },
+    {
+      "name": "4. DELETE Food Without Token (401 Unauthorized)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/FoodApi/{{usedFoodId}}"
+      }
+    },
+    {
+      "name": "5. POST Auth Token Invalid Credentials (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"invalid_user\",\n  \"password\": \"invalid_password\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/token"
+      }
+    },
+    {
+      "name": "6. POST Auth Token (Regular User)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test('Returns User role JWT', function () { pm.expect(body.accessToken).to.be.a('string').and.not.be.empty; pm.expect(body.role).to.eql('User'); });",
+              "pm.collectionVariables.set('userToken', body.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{userUsername}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/token"
+      }
+    },
+    {
+      "name": "7. POST Food As Regular User (403 Forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{userToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Forbidden Food\",\n  \"calories\": 120,\n  \"protein\": 4.0,\n  \"carbs\": 15.0,\n  \"fat\": 1.0\n}"
+        },
+        "url": "{{baseUrl}}/api/FoodApi"
+      }
+    },
+    {
+      "name": "8. DELETE Food As Regular User (403 Forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{userToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/FoodApi/{{usedFoodId}}"
+      }
+    },
+    {
+      "name": "9. POST Auth Token (Admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test('Returns Admin role JWT', function () { pm.expect(body.accessToken).to.be.a('string').and.not.be.empty; pm.expect(body.role).to.eql('Admin'); });",
+              "pm.collectionVariables.set('adminToken', body.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/token"
+      }
+    },
+    {
+      "name": "10. POST Invalid Food As Admin (400 ValidationProblemDetails)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"   \",\n  \"calories\": -10,\n  \"protein\": -1,\n  \"carbs\": 5000,\n  \"fat\": -2\n}"
+        },
+        "url": "{{baseUrl}}/api/FoodApi"
+      }
+    },
+    {
+      "name": "11. POST Valid Food As Admin (201 Created)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "const created = pm.response.json();",
+              "pm.test('Created food has positive id and expected values', function () {",
+              "  pm.expect(created.id).to.be.above(0);",
+              "  pm.expect(created.name).to.eql('Postman Test Kinoa (100g)');",
+              "  pm.expect(created.calories).to.eql(120);",
+              "});",
+              "pm.collectionVariables.set('createdFoodId', created.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test Kinoa (100g)\",\n  \"calories\": 120,\n  \"protein\": 4.4,\n  \"carbs\": 21.3,\n  \"fat\": 1.9\n}"
+        },
+        "url": "{{baseUrl}}/api/FoodApi"
+      }
+    },
+    {
+      "name": "12. GET Created Food By Id (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "const food = pm.response.json();",
+              "pm.test('Matches created food', function () { pm.expect(food.name).to.eql('Postman Test Kinoa (100g)'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/FoodApi/{{createdFoodId}}"
+      }
+    },
+    {
+      "name": "13. DELETE In-Use Food As Admin (409 Conflict)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 409', function () { pm.response.to.have.status(409); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/FoodApi/{{usedFoodId}}"
+      }
+    },
+    {
+      "name": "14. DELETE Created Unused Food As Admin (204 No Content)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 204', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/FoodApi/{{createdFoodId}}"
+      }
+    },
+    {
+      "name": "15. GET Deleted Food (404 Not Found)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/FoodApi/{{createdFoodId}}"
+      }
+    },
+    {
+      "name": "16. DELETE Unknown Food As Admin (404 Not Found)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Returns ProblemDetails', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/FoodApi/99999999"
+      }
+    }
+  ]
+}
