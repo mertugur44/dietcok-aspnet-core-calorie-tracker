@@ -83,6 +83,11 @@ namespace CalorieTracker.Controllers
             string? amount,
             CancellationToken cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest("Geçersiz tüketim bilgisi.");
+            }
+
             var user = await _currentUserService.GetCurrentUserAsync(User, trackChanges: false, cancellationToken);
             if (user == null) return RedirectToAction("Login", "Account");
 
@@ -108,7 +113,7 @@ namespace CalorieTracker.Controllers
         [Route("consumption/delete")]
         public async Task<IActionResult> DeleteConsumption(long id, string date, CancellationToken cancellationToken)
         {
-            if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out _))
+            if (!ModelState.IsValid || !DateOnly.TryParseExact(date, "yyyy-MM-dd", out _))
             {
                 return BadRequest("Geçersiz tarih.");
             }

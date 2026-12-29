@@ -21,13 +21,14 @@ public sealed class SqliteSmokeTests
         var appleId = await TestHttpHelper.GetFoodIdByNameAsync(client, "Elma (100g)");
         const string date = "2025-07-01";
 
-        var addResponse = await client.PostAsync("/consumption/add", new FormUrlEncodedContent(new Dictionary<string, string>
+        var addForm = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, $"/day/{date}", new Dictionary<string, string>
         {
             ["date"] = date,
             ["foodId"] = appleId.ToString(),
             ["mealType"] = "SNACK",
             ["amount"] = "2"
-        }));
+        });
+        var addResponse = await client.PostAsync("/consumption/add", addForm);
         Assert.Equal(HttpStatusCode.Redirect, addResponse.StatusCode);
 
         var dailyHtml = await client.GetStringAsync($"/day/{date}");

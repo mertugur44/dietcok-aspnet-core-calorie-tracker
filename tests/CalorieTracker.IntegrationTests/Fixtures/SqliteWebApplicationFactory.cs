@@ -22,7 +22,14 @@ public sealed class SqliteWebApplicationFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Provider"] = "Sqlite",
-                ["ConnectionStrings:DefaultConnection"] = $"Data Source={_dbPath}"
+                ["ConnectionStrings:DefaultConnection"] = $"Data Source={_dbPath}",
+                ["Jwt:SigningKey"] = SqlServerTestFixture.TestJwtSigningKey,
+                ["Jwt:Issuer"] = "DietCok",
+                ["Jwt:Audience"] = "DietCokApi",
+                ["AdminSeed:Username"] = SqlServerTestFixture.AdminUsername,
+                ["AdminSeed:Password"] = SqlServerTestFixture.AdminPassword,
+                ["RateLimiting:AuthPermitLimit"] = "1000",
+                ["RateLimiting:AuthWindowSeconds"] = "60"
             });
         });
     }

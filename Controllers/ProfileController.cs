@@ -43,6 +43,11 @@ namespace CalorieTracker.Controllers
             int? dailyFatGoal,
             CancellationToken cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest("Geçersiz hedef değerleri.");
+            }
+
             var user = await _currentUserService.GetCurrentUserAsync(User, trackChanges: false, cancellationToken);
             if (user == null) return RedirectToAction("Login", "Account");
 

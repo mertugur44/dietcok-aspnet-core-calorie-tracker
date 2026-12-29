@@ -23,7 +23,14 @@ public sealed class SqlServerWebApplicationFactory : WebApplicationFactory<Progr
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Provider"] = "SqlServer",
-                ["ConnectionStrings:SqlServer"] = _connectionString
+                ["ConnectionStrings:SqlServer"] = _connectionString,
+                ["Jwt:SigningKey"] = SqlServerTestFixture.TestJwtSigningKey,
+                ["Jwt:Issuer"] = "DietCok",
+                ["Jwt:Audience"] = "DietCokApi",
+                ["AdminSeed:Username"] = SqlServerTestFixture.AdminUsername,
+                ["AdminSeed:Password"] = SqlServerTestFixture.AdminPassword,
+                ["RateLimiting:AuthPermitLimit"] = "1000",
+                ["RateLimiting:AuthWindowSeconds"] = "60"
             });
         });
     }
@@ -31,6 +38,10 @@ public sealed class SqlServerWebApplicationFactory : WebApplicationFactory<Progr
 
 public sealed class SqlServerTestFixture : IAsyncLifetime
 {
+    public const string AdminUsername = "test_admin";
+    public const string AdminPassword = "AdminPassword123!";
+    public const string TestJwtSigningKey = "IntegrationTestOnly-JwtSigningKey-AtLeast32BytesLong!";
+
     private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
         .Build();
 

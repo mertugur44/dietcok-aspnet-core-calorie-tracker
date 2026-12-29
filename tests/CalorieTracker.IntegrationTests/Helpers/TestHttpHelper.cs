@@ -1,41 +1,64 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 
 namespace CalorieTracker.IntegrationTests.Helpers;
 
 public static class TestHttpHelper
 {
+    public static async Task<FormUrlEncodedContent> CreateFormWithAntiforgeryAsync(
+        HttpClient client,
+        string formPageUrl,
+        Dictionary<string, string> fields)
+    {
+        var html = await client.GetStringAsync(formPageUrl);
+        var match = Regex.Match(html, @"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""");
+        var merged = new Dictionary<string, string>(fields);
+        if (match.Success)
+        {
+            merged["__RequestVerificationToken"] = match.Groups[1].Value;
+        }
+
+        return new FormUrlEncodedContent(merged);
+    }
+
     public static string UniqueUsername(string prefix = "user")
         => $"{prefix}_{Guid.NewGuid():N}"[..24];
 
-    public static Task<HttpResponseMessage> RegisterAsync(
+    public static async Task<HttpResponseMessage> RegisterAsync(
         HttpClient client,
         string username,
         string password,
         int dailyCalorieGoal = 2000)
     {
-        var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        var form = await CreateFormWithAntiforgeryAsync(client, "/Account/Register", new Dictionary<string, string>
         {
             ["Username"] = username,
             ["Password"] = password,
             ["DailyCalorieGoal"] = dailyCalorieGoal.ToString()
         });
 
-        return client.PostAsync("/Account/Register", form);
+        return await client.PostAsync("/Account/Register", form);
     }
 
-    public static Task<HttpResponseMessage> LoginAsync(
+    public static async Task<HttpResponseMessage> LoginAsync(
         HttpClient client,
         string username,
         string password)
     {
-        var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        var form = await CreateFormWithAntiforgeryAsync(client, "/Account/Login", new Dictionary<string, string>
         {
             ["Username"] = username,
             ["Password"] = password
         });
 
-        return client.PostAsync("/Account/Login", form);
+        return await client.PostAsync("/Account/Login", form);
+    }
+
+    public static async Task<HttpResponseMessage> LogoutAsync(HttpClient client, string tokenPageUrl = "/dashboard")
+    {
+        var form = await CreateFormWithAntiforgeryAsync(client, tokenPageUrl, new Dictionary<string, string>());
+        return await client.PostAsync("/Account/Logout", form);
     }
 
     public static async Task<(string Username, string Password)> RegisterAndLoginAsync(
@@ -56,6 +79,16 @@ public static class TestHttpHelper
         return (username, password);
     }
 
+    public static async Task<string> GetTokenAsync(HttpClient client, string username, string password)
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/token", new { username, password });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<TokenDto>();
+        Assert.NotNull(dto);
+        Assert.False(string.IsNullOrWhiteSpace(dto.AccessToken));
+        return dto.AccessToken;
+    }
+
     public static async Task<string> ReadDecodedHtmlAsync(HttpResponseMessage response)
         => WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
@@ -72,4 +105,5 @@ public static class TestHttpHelper
     }
 
     public sealed record FoodDto(long Id, string Name, int Calories, double? Protein, double? Carbs, double? Fat);
+    public sealed record TokenDto(string AccessToken, DateTime ExpiresAtUtc, string Role);
 }

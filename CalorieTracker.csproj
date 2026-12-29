@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <Compile Remove="tests\**" />
-    <Content Remove="tests\**" />
+    <Content Remove="tests\**;postman\**" />
     <EmbeddedResource Remove="tests\**" />
     <None Remove="tests\**" />
   </ItemGroup>
