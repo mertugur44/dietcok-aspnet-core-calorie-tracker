@@ -25,23 +25,25 @@ public sealed class ConsumptionAndDashboardTests
         var riceId = await TestHttpHelper.GetFoodIdByNameAsync(client, "Beyaz Pirinç Pilavı (100g)");
         const string date = "2025-05-10";
 
-        var add1 = await client.PostAsync("/consumption/add", new FormUrlEncodedContent(new Dictionary<string, string>
+        var add1Form = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, $"/day/{date}", new Dictionary<string, string>
         {
             ["date"] = date,
             ["foodId"] = chickenId.ToString(),
             ["mealType"] = "LUNCH",
             ["amount"] = "2"
-        }));
+        });
+        var add1 = await client.PostAsync("/consumption/add", add1Form);
         Assert.Equal(HttpStatusCode.Redirect, add1.StatusCode);
         Assert.Equal($"/day/{date}", add1.Headers.Location?.OriginalString);
 
-        var add2 = await client.PostAsync("/consumption/add", new FormUrlEncodedContent(new Dictionary<string, string>
+        var add2Form = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, $"/day/{date}", new Dictionary<string, string>
         {
             ["date"] = date,
             ["foodId"] = riceId.ToString(),
             ["mealType"] = "DINNER",
             ["amount"] = "1.5"
-        }));
+        });
+        var add2 = await client.PostAsync("/consumption/add", add2Form);
         Assert.Equal(HttpStatusCode.Redirect, add2.StatusCode);
 
         // Chicken: 165*2 = 330 kcal, P=62.0, C=0.0, F=7.2
@@ -64,11 +66,12 @@ public sealed class ConsumptionAndDashboardTests
 
         foreach (Match match in idMatches)
         {
-            var deleteResponse = await client.PostAsync("/consumption/delete", new FormUrlEncodedContent(new Dictionary<string, string>
+            var deleteForm = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, $"/day/{date}", new Dictionary<string, string>
             {
                 ["id"] = match.Groups[1].Value,
                 ["date"] = date
-            }));
+            });
+            var deleteResponse = await client.PostAsync("/consumption/delete", deleteForm);
             Assert.Equal(HttpStatusCode.Redirect, deleteResponse.StatusCode);
             Assert.Equal($"/day/{date}", deleteResponse.Headers.Location?.OriginalString);
         }
@@ -87,13 +90,14 @@ public sealed class ConsumptionAndDashboardTests
         var steakId = await TestHttpHelper.GetFoodIdByNameAsync(client, "Dana Biftek (100g)");
         const string date = "2025-06-12";
 
-        var addResponse = await client.PostAsync("/consumption/add", new FormUrlEncodedContent(new Dictionary<string, string>
+        var addForm = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, $"/day/{date}", new Dictionary<string, string>
         {
             ["date"] = date,
             ["foodId"] = steakId.ToString(),
             ["mealType"] = "DINNER",
             ["amount"] = "3"
-        }));
+        });
+        var addResponse = await client.PostAsync("/consumption/add", addForm);
         Assert.Equal(HttpStatusCode.Redirect, addResponse.StatusCode);
 
         var dailyHtml = await TestHttpHelper.GetDecodedHtmlAsync(client, $"/day/{date}");
@@ -117,18 +121,19 @@ public sealed class ConsumptionAndDashboardTests
 
         var bananaId = await TestHttpHelper.GetFoodIdByNameAsync(client, "Muz (100g)");
 
-        var addResponse = await client.PostAsync("/consumption/add", new FormUrlEncodedContent(new Dictionary<string, string>
+        var addForm = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, $"/day/{date}", new Dictionary<string, string>
         {
             ["date"] = date,
             ["foodId"] = bananaId.ToString(),
             ["mealType"] = "BREAKFAST",
             ["amount"] = quantity
-        }));
+        });
+        var addResponse = await client.PostAsync("/consumption/add", addForm);
         Assert.Equal(HttpStatusCode.Redirect, addResponse.StatusCode);
 
         var dailyHtml = await client.GetStringAsync($"/day/{date}");
         Assert.Matches(@"<td>1[.,]1 x 100g</td>", dailyHtml);
-        Assert.Contains("class=\"summary-stat-big\">97<", dailyHtml);
+        Assert.Contains("class=\"summary-stat-big\">98<", dailyHtml);
         Assert.Matches(@"class=""meal-total"">\s*98 kcal", dailyHtml);
 
         var macros = Regex.Matches(dailyHtml, @"class=""macro-val"">([^<]+)")
@@ -138,7 +143,7 @@ public sealed class ConsumptionAndDashboardTests
 
         var monthlyHtml = await client.GetStringAsync("/dashboard?year=2025&month=3");
         var dayCell = ExtractMonthlyDayCell(monthlyHtml, date);
-        Assert.Contains("97 kcal", dayCell);
+        Assert.Contains("98 kcal", dayCell);
         Assert.Contains("Pro: 1g", dayCell);
         Assert.Contains("Kar: 25g", dayCell);
         Assert.Contains("Yağ: 0g", dayCell);

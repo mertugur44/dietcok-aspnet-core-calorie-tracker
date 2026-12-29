@@ -27,6 +27,7 @@ public sealed class SqlServerSchemaTests
 
         Assert.NotEmpty(applied);
         Assert.Contains(applied, m => m.EndsWith("_InitialCreate", StringComparison.Ordinal));
+        Assert.Contains(applied, m => m.EndsWith("_AddUserRoleAndRestrictFoodDelete", StringComparison.Ordinal));
         Assert.Empty(pending);
     }
 
@@ -82,5 +83,16 @@ public sealed class SqlServerSchemaTests
 
         var collation = (string?)await collationCmd.ExecuteScalarAsync();
         Assert.Equal("Latin1_General_100_BIN2", collation);
+
+        await using var fkCmd = connection.CreateCommand();
+        fkCmd.CommandText = """
+            SELECT fk.delete_referential_action_desc
+            FROM sys.foreign_keys fk
+            WHERE fk.parent_object_id = OBJECT_ID('dbo.Consumptions')
+              AND fk.name = 'FK_Consumptions_Foods_FoodId';
+            """;
+
+        var deleteAction = (string?)await fkCmd.ExecuteScalarAsync();
+        Assert.Equal("NO_ACTION", deleteAction);
     }
 }

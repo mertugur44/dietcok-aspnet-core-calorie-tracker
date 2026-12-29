@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CalorieTracker.IntegrationTests.Fixtures;
 using CalorieTracker.IntegrationTests.Helpers;
@@ -16,7 +17,7 @@ public sealed class FoodApiTests
     }
 
     [Fact]
-    public async Task GetFoods_ReturnsSeededFoods()
+    public async Task GetFoods_ReturnsSeededFoodsAnonymously()
     {
         using var client = _fixture.CreateClient();
 
@@ -31,9 +32,15 @@ public sealed class FoodApiTests
     }
 
     [Fact]
-    public async Task Post_GetById_And_Delete_Food_WorkEndToEnd()
+    public async Task Post_GetById_And_Delete_Food_WithAdminJwt_WorkEndToEnd()
     {
         using var client = _fixture.CreateClient();
+        var adminToken = await TestHttpHelper.GetTokenAsync(
+            client,
+            SqlServerTestFixture.AdminUsername,
+            SqlServerTestFixture.AdminPassword);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
         var foodName = $"Test Besin {Guid.NewGuid():N}"[..24];
 
         var createResponse = await client.PostAsJsonAsync("/api/FoodApi", new
@@ -52,7 +59,9 @@ public sealed class FoodApiTests
         Assert.Equal(foodName, created.Name);
         Assert.Equal(145, created.Calories);
 
-        var getResponse = await client.GetAsync($"/api/FoodApi/{created.Id}");
+        // Read works even without Authorization header
+        using var anonClient = _fixture.CreateClient();
+        var getResponse = await anonClient.GetAsync($"/api/FoodApi/{created.Id}");
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
         var fetched = await getResponse.Content.ReadFromJsonAsync<TestHttpHelper.FoodDto>();
         Assert.NotNull(fetched);
@@ -62,19 +71,27 @@ public sealed class FoodApiTests
         var deleteResponse = await client.DeleteAsync($"/api/FoodApi/{created.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
-        var afterDeleteResponse = await client.GetAsync($"/api/FoodApi/{created.Id}");
+        var afterDeleteResponse = await anonClient.GetAsync($"/api/FoodApi/{created.Id}");
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
+        Assert.Contains("application/problem+json", afterDeleteResponse.Content.Headers.ContentType?.MediaType ?? string.Empty);
     }
 
     [Fact]
-    public async Task GetAndDelete_UnknownFoodId_ReturnNotFound()
+    public async Task GetAndDelete_UnknownFoodId_ReturnNotFoundProblemDetails()
     {
         using var client = _fixture.CreateClient();
+        var adminToken = await TestHttpHelper.GetTokenAsync(
+            client,
+            SqlServerTestFixture.AdminUsername,
+            SqlServerTestFixture.AdminPassword);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
         var getResponse = await client.GetAsync("/api/FoodApi/99999999");
         var deleteResponse = await client.DeleteAsync("/api/FoodApi/99999999");
 
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, deleteResponse.StatusCode);
+        Assert.Contains("application/problem+json", getResponse.Content.Headers.ContentType?.MediaType ?? string.Empty);
+        Assert.Contains("application/problem+json", deleteResponse.Content.Headers.ContentType?.MediaType ?? string.Empty);
     }
 }

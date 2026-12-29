@@ -49,7 +49,7 @@ public sealed class AccountAndAuthTests
         var dashboardHtml = await dashboardResponse.Content.ReadAsStringAsync();
         Assert.Contains(username, dashboardHtml);
 
-        var logoutResponse = await client.GetAsync("/Account/Logout");
+        var logoutResponse = await TestHttpHelper.LogoutAsync(client);
         Assert.Equal(HttpStatusCode.Redirect, logoutResponse.StatusCode);
         Assert.Equal("/Account/Login", logoutResponse.Headers.Location?.OriginalString);
 

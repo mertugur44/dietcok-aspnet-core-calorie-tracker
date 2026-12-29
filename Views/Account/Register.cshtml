@@ -35,7 +35,7 @@
 
             <div class="form-group">
                 <label asp-for="Password">Şifre</label>
-                <input asp-for="Password" type="password" class="form-control" placeholder="Güçlü bir şifre girin" required />
+                <input asp-for="Password" type="password" minlength="8" class="form-control" placeholder="En az 8 karakterli güçlü bir şifre girin" required />
                 <span asp-validation-for="Password" style="color:red; font-size:0.8em;"></span>
             </div>
 

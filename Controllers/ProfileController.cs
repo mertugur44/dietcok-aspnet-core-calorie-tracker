@@ -1,27 +1,29 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CalorieTracker.Data;
-using CalorieTracker.Models;
+using CalorieTracker.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CalorieTracker.Controllers
 {
     [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class ProfileController : Controller
     {
-        private readonly CalorieTrackerContext _context;
+        private readonly ICurrentUserService _currentUserService;
+        private readonly IProfileService _profileService;
 
-        public ProfileController(CalorieTrackerContext context)
+        public ProfileController(
+            ICurrentUserService currentUserService,
+            IProfileService profileService)
         {
-            _context = context;
+            _currentUserService = currentUserService;
+            _profileService = profileService;
         }
 
         [HttpGet]
         [Route("profile")]
-        public async Task<IActionResult> Index(string? success)
+        public async Task<IActionResult> Index(string? success, CancellationToken cancellationToken)
         {
-            var username = User.Identity?.Name;
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
+            var user = await _currentUserService.GetCurrentUserAsync(User, trackChanges: false, cancellationToken);
             if (user == null) return RedirectToAction("Login", "Account");
 
             if (success != null)
@@ -34,19 +36,33 @@ namespace CalorieTracker.Controllers
 
         [HttpPost]
         [Route("profile/update-goal")]
-        public async Task<IActionResult> UpdateGoal(int dailyCalorieGoal, int? dailyProteinGoal, int? dailyCarbGoal, int? dailyFatGoal)
+        public async Task<IActionResult> UpdateGoal(
+            int dailyCalorieGoal,
+            int? dailyProteinGoal,
+            int? dailyCarbGoal,
+            int? dailyFatGoal,
+            CancellationToken cancellationToken)
         {
-            var username = User.Identity?.Name;
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
+            if (!ModelState.IsValid)
+            {
+                return BadRequest("Geçersiz hedef değerleri.");
+            }
+
+            var user = await _currentUserService.GetCurrentUserAsync(User, trackChanges: false, cancellationToken);
             if (user == null) return RedirectToAction("Login", "Account");
 
-            user.DailyCalorieGoal = dailyCalorieGoal;
-            user.DailyProteinGoal = dailyProteinGoal;
-            user.DailyCarbGoal = dailyCarbGoal;
-            user.DailyFatGoal = dailyFatGoal;
+            var result = await _profileService.UpdateGoalsAsync(
+                user.Id,
+                dailyCalorieGoal,
+                dailyProteinGoal,
+                dailyCarbGoal,
+                dailyFatGoal,
+                cancellationToken);
 
-            _context.Users.Update(user);
-            await _context.SaveChangesAsync();
+            if (!result.Succeeded)
+            {
+                return BadRequest(result.ErrorMessage ?? "Geçersiz hedef değerleri.");
+            }
 
             return RedirectToAction("Index", new { success = "true" });
         }

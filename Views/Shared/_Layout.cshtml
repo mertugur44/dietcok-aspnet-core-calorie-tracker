@@ -23,7 +23,9 @@
                     <a href="/dashboard">Panel</a>
                     <a href="/profile">Profil Hedefleri</a>
                     <a href="/swagger" target="_blank" style="color: #007bff; border: 1px solid #007bff; padding: 8px 16px; border-radius: 20px; text-decoration: none;">Swagger API</a>
-                    <a href="/Account/Logout" class="btn-logout">Çıkış Yap</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" style="display: inline;">
+                        <button type="submit" class="btn-logout" style="cursor: pointer;">Çıkış Yap</button>
+                    </form>
                 }
                 else
                 {

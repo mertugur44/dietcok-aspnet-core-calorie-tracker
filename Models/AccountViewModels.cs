@@ -20,7 +20,7 @@ namespace CalorieTracker.Models
 
         [Required(ErrorMessage = "Şifre zorunludur.")]
         [DataType(DataType.Password)]
-        [StringLength(100, MinimumLength = 4, ErrorMessage = "Şifre en az 4 karakter olmalıdır.")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Şifre en az 8 karakter olmalıdır.")]
         public string Password { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Günlük kalori hedefi zorunludur.")]

@@ -20,13 +20,14 @@ public sealed class ProfileTests
         using var client = _fixture.CreateClient(allowAutoRedirect: false);
         await TestHttpHelper.RegisterAndLoginAsync(client, dailyCalorieGoal: 2000, prefix: "prof");
 
-        var updateResponse = await client.PostAsync("/profile/update-goal", new FormUrlEncodedContent(new Dictionary<string, string>
+        var form = await TestHttpHelper.CreateFormWithAntiforgeryAsync(client, "/profile", new Dictionary<string, string>
         {
             ["dailyCalorieGoal"] = "2450",
             ["dailyProteinGoal"] = "160",
             ["dailyCarbGoal"] = "250",
             ["dailyFatGoal"] = "75"
-        }));
+        });
+        var updateResponse = await client.PostAsync("/profile/update-goal", form);
 
         Assert.Equal(HttpStatusCode.Redirect, updateResponse.StatusCode);
         Assert.Equal("/profile?success=true", updateResponse.Headers.Location?.OriginalString);

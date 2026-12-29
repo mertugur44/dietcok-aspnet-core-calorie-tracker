@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Hata";
+}
+
+<div class="auth-card" style="margin: 40px auto; max-width: 520px; text-align: center;">
+    <div class="auth-header">
+        <h2 style="color: #dc3545;">Bir hata oluştu</h2>
+        <p>İsteğiniz işlenirken beklenmeyen bir hata meydana geldi.</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ViewBag.RequestId as string))
+    {
+        <p style="font-size: 0.85em; color: #6c757d;">
+            İstek Kimliği: <code>@ViewBag.RequestId</code>
+        </p>
+    }
+
+    <div style="margin-top: 20px;">
+        <a href="/dashboard" class="auth-btn" style="display: inline-block; text-decoration: none; padding: 10px 24px;">Panele Dön</a>
+    </div>
+</div>
