@@ -1,4 +1,3 @@
-
 # DietCok — Calorie & Nutrition Tracker (ASP.NET Core)
 
 DietCok is a full-stack web application designed to track daily calorie and macronutrient intake, manage personalized nutrition goals and monitor nutritional progress through daily and monthly dashboards.
@@ -281,10 +280,12 @@ dotnet restore CalorieTracker.sln
 ### 3. Run the Application — SQLite
 
 ```bash
-dotnet run
+dotnet run -- --environment Development
 ```
 
 SQLite is the default database provider. The application automatically creates the database schema and seeds 12 default food records on first startup.
+
+Development mode ensures that locally configured .NET User Secrets are loaded.
 
 Open:
 
@@ -330,6 +331,20 @@ Configure the JWT signing key and optional initial administrator credentials out
 
 The JWT signing key must be at least 32 bytes. Administrator credentials and signing keys should never be committed to source control.
 
+Restart the application in Development mode after configuring User Secrets.
+
+For SQLite:
+
+```bash
+dotnet run -- --environment Development
+```
+
+For SQL Server:
+
+```bash
+dotnet run -- --environment Development --Database:Provider=SqlServer
+```
+
 ### Run Automated Tests
 
 With Docker running:
@@ -356,4 +371,4 @@ DietCok was also implemented using Java and Spring Boot, providing an alternativ
 
 ## Author
 
-**Mert Uğur** — Software Engineering
+Mert Uğur
