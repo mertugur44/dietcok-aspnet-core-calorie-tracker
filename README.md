@@ -1,134 +1,324 @@
-# DietCok – Calorie and Nutrition Tracker (ASP.NET Core)
 
-[![CI](https://github.com/mertugur44/dietcok-aspnet-core-calorie-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/mertugur44/dietcok-aspnet-core-calorie-tracker/actions/workflows/ci.yml)
+# DietCok — Calorie & Nutrition Tracker (ASP.NET Core)
 
-**DietCok** is a web application that allows users to track their daily calorie and macronutrient intake, set personal nutrition targets, and monitor their nutritional progress through daily and monthly views.
+DietCok is a full-stack web application designed to track daily calorie and macronutrient intake, manage personalized nutrition goals and monitor nutritional progress through daily and monthly dashboards.
 
-The application is built with **ASP.NET Core MVC and C# (.NET 10)**, using **Entity Framework Core 10** for data access (SQL Server 2022 with EF Core Migrations as the primary database, and SQLite for zero-setup local runs), a DI service layer, hybrid Cookie + Admin JWT authentication, automated unit/integration tests, and a REST API for food data management.
+Built with ASP.NET Core MVC, C#, .NET 10 and Entity Framework Core, the project combines nutrition tracking with SQL Server performance optimization, SSIS-based ETL processes, secure REST APIs and automated testing.
+
+Originally developed as an academic software engineering project, DietCok was subsequently enhanced with a service-oriented application layer, database migrations, security controls and measurable database performance improvements.
+
+## Application Preview
+
+### Monthly Nutrition Dashboard
+
+![Monthly Nutrition Dashboard](docs/screenshots/monthly-dashboard.png)
+
+### Daily Calorie & Meal Tracking
+
+![Daily Calorie and Meal Tracking](docs/screenshots/daily-tracking.png)
+
+### Authentication & Personal Nutrition Goals
+
+| Login | Profile & Nutrition Goals |
+| :---: | :---: |
+| [![Login](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Profile Goals](docs/screenshots/profile-goals.png)](docs/screenshots/profile-goals.png) |
 
 ## Key Features
 
-- User registration (minimum 8-character password, concurrency-safe duplicate username handling), login, and POST-only logout
-- Hybrid authentication: Cookie Authentication for MVC web pages and Admin-role Bearer JWT (`POST /api/auth/token`) for Food API writes
-- CSRF protection (`AutoValidateAntiforgeryToken`), built-in ASP.NET Core rate limiting on authentication endpoints, and BCrypt password hashing
-- Personalized calorie, protein, carbohydrate, and fat targets with server-side validation
-- Meal-based food tracking for breakfast, lunch, dinner, and snacks with both `.` and `,` decimal separator parsing
-- Uniform calorie rounding (`MidpointRounding.AwayFromZero`) across meal, daily, and monthly totals
-- Monthly calendar with color-coded calorie tracking and macro goal indicators
-- Food REST API with DTOs, RFC 7807 `ProblemDetails`, Swagger / OpenAPI (Bearer support), and `DeleteBehavior.Restrict` (`409 Conflict` when deleting a food in use)
-- Automated xUnit unit tests (`[Theory]` boundary cases) and `WebApplicationFactory` + Testcontainers SQL Server 2022 integration tests, plus a Postman collection
-- Optimized daily and monthly consumption queries with covering index, Query Store benchmarks, Extended Events slow-query capture, least-privilege SQL Server user setup, and SSIS Excel food import
+| Feature | Description |
+| --- | --- |
+| Monthly Dashboard | Calendar-based nutrition tracking with color-coded calorie indicators |
+| Daily Nutrition Tracking | Calorie, protein, carbohydrate and fat calculations |
+| Meal Management | Food consumption tracking across breakfast, lunch, dinner and snacks |
+| Personalized Goals | Configurable daily calorie and macronutrient targets |
+| User Management | Registration, login, logout and user-specific nutrition records |
+| REST API | Food data management with Swagger/OpenAPI and role-based authorization |
+| Database Optimization | Covering indexes, execution plan analysis and Query Store benchmarks |
+| ETL Pipeline | Excel-to-SQL Server food data import with validation and duplicate handling |
+| Automated Testing | Unit, integration and API tests with continuous integration |
 
 ## Technology Stack
 
-| Area | Technologies |
+| Layer | Technologies |
 | --- | --- |
-| Backend | C#, .NET 10, ASP.NET Core MVC, Built-in Rate Limiting |
-| Architecture | MVC + DI Service Layer, DTOs, RFC 7807 `ProblemDetails` |
-| Data Access | Entity Framework Core 10, EF Core Migrations, LINQ |
-| Database | SQL Server 2022 Developer (primary), SQLite (zero-setup default), T-SQL |
-| Local SQL Server | Docker (`mcr.microsoft.com/mssql/server:2022-latest`) |
-| Performance & Ops | Covering Index, Actual Execution Plans, Query Store, Extended Events, SQL Server Profiler, Least-Privilege SQL Login |
-| Data Import | SQL Server Integration Services (SSIS 2022), Excel, OLE DB |
+| Backend | C#, .NET 10, ASP.NET Core MVC |
 | Frontend | Razor Views, HTML, CSS, JavaScript, jQuery, Select2 |
-| Authentication & Security | Cookie Auth (MVC), JWT Bearer + RBAC (`Admin`/`User`, API), BCrypt.Net-Next, Antiforgery (CSRF) |
-| API & Testing | REST API, Swagger / OpenAPI, xUnit, `WebApplicationFactory`, Testcontainers.MsSql, Coverlet, Postman / Newman |
-| CI | GitHub Actions (`ubuntu-latest`), Cobertura + ReportGenerator coverage reports |
+| Architecture | MVC, Dependency Injection, Service Layer, DTOs |
+| Data Access | Entity Framework Core 10, LINQ, EF Core Migrations |
+| Database | SQL Server 2022, SQLite, T-SQL |
+| Database Performance | Covering Indexes, Actual Execution Plans, Query Store, SQL Server Profiler, Extended Events |
+| ETL & Data Integration | SSIS 2022, Excel, OLE DB, Staging Tables |
+| Authentication & Security | Cookie Authentication, JWT Bearer, RBAC, BCrypt, CSRF Protection, Rate Limiting |
+| API Documentation | REST API, Swagger, OpenAPI, RFC 7807 ProblemDetails |
+| Testing | xUnit, WebApplicationFactory, Testcontainers, Postman, Newman |
+| Code Coverage | Coverlet, Cobertura, ReportGenerator |
+| Infrastructure & CI | Docker, GitHub Actions |
 
 ## System Architecture
 
-Controllers stay thin and delegate business rules, user resolution, calculations, and validation to scoped services registered via Dependency Injection. Services use `CalorieTrackerContext` directly without an unnecessary repository wrapper.
+```mermaid
+flowchart TD
+    Web["Razor Views - Web Application"]
+    API["REST API Clients / Swagger"]
 
-```text
-Razor Views (Cookie Auth) / API Clients (Anonymous GET, Admin JWT POST/DELETE)
-                                      ↓
-                                 Controllers
-                                      ↓
-           DI Service Layer (Account, CurrentUser, Profile, Dashboard, Food, JwtToken)
-                                      ↓
-                 Entity Framework Core 10 (CalorieTrackerContext)
-                                      ↓
-            SQL Server 2022 (EF Core Migrations)  |  SQLite (EnsureCreated)
+    Web -->|Cookie Authentication| MVC["MVC Controllers"]
+    API -->|Public Reads / Admin JWT Writes| REST["API Controllers"]
+
+    MVC --> Services["Dependency Injection - Service Layer"]
+    REST --> Services
+
+    Services --> Account["Account & User Services"]
+    Services --> Nutrition["Dashboard & Nutrition Services"]
+    Services --> Food["Food & Profile Services"]
+    Services --> JWT["JWT Token Service"]
+
+    Account --> EF["Entity Framework Core 10"]
+    Nutrition --> EF
+    Food --> EF
+
+    EF --> SQL[("SQL Server 2022")]
+    EF --> SQLite[("SQLite - Local Alternative")]
+
+    Excel["Excel Food Dataset"] --> SSIS["SSIS ETL Pipeline"]
+    SSIS --> Staging["Staging & T-SQL Validation"]
+    Staging --> SQL
 ```
+
+Controllers delegate business logic, validation, nutrition calculations and user management to scoped services registered through Dependency Injection.
+
+Entity Framework Core provides data access through a shared database context. SQL Server is the primary database for performance and ETL workflows, while SQLite supports zero-setup local execution.
 
 ## Data Model
 
-| Entity | Description |
+```mermaid
+erDiagram
+    USER ||--o{ CONSUMPTION : records
+    FOOD ||--o{ CONSUMPTION : references
+
+    USER {
+        int Id PK
+        string Username UK
+        string Password
+        string Role
+        int DailyCalorieGoal
+        double DailyProteinGoal
+        double DailyCarbGoal
+        double DailyFatGoal
+    }
+
+    FOOD {
+        int Id PK
+        string Name
+        int Calories
+        double Protein
+        double Carbs
+        double Fat
+    }
+
+    CONSUMPTION {
+        int Id PK
+        int UserId FK
+        int FoodId FK
+        datetime Date
+        int MealType
+        double Amount
+    }
+```
+
+Passwords are stored as BCrypt hashes. Foreign key constraints maintain referential integrity, and food records referenced by existing consumption entries cannot be deleted.
+
+## SQL Server Performance Optimization
+
+Optimized daily and monthly nutrition queries using a covering index, read-only query execution and selective data projection.
+
+```sql
+CREATE INDEX IX_Consumptions_UserId_Date_MealType
+ON dbo.Consumptions (UserId, Date, MealType)
+INCLUDE (FoodId, Amount);
+```
+
+### Database Benchmark
+
+Performance measurements were conducted on SQL Server 2022 Developer using **1,495,040 synthetic consumption records**, representing 256 users across 730 days.
+
+The benchmark used five warm-up requests followed by 40 measured application requests per query.
+
+| Query | Initial Logical Reads | After Optimization | Reduction |
+| --- | ---: | ---: | ---: |
+| Daily Dashboard | 9,121 | 19 | **99.79%** |
+| Monthly Dashboard | 9,601 | 502 | **94.77%** |
+
+The original benchmark was performed with .NET 8 and EF Core 8.
+
+Following the upgrade to .NET 10, EF Core 10 and the service layer refactoring, the same dataset was used to verify database performance again.
+
+| Query | Previous Optimized Reads | Post-Refactoring Reads |
+| --- | ---: | ---: |
+| Daily Dashboard | 19 | **19** |
+| Monthly Dashboard | 502 | **10** |
+
+These measurements represent database-side logical reads rather than end-to-end HTTP latency.
+
+### Database Monitoring & Administration
+
+- Analyzed actual execution plans to identify inefficient query operations.
+- Used Query Store and SQL Server Profiler to measure database performance.
+- Implemented Extended Events for slow-query monitoring.
+- Introduced EF Core Migrations for SQL Server schema management.
+- Configured least-privilege database access by separating migration and runtime permissions.
+
+Detailed benchmark results and reproduction steps:
+
+- [Database Performance Report](docs/database-performance-report.md)
+- [Post-Refactoring SQL Server Verification](docs/stage-3-sqlserver-verification.md)
+
+## SSIS — ETL & Data Integration
+
+Developed an Excel-to-SQL Server ETL pipeline using SQL Server Integration Services, staging tables and T-SQL validation procedures.
+
+```mermaid
+flowchart LR
+    A["Excel Dataset"] --> B["SSIS Data Import"]
+    B --> C["SQL Server Staging Table"]
+    C --> D["Data Validation"]
+    D -->|Invalid| E["Rejected Records"]
+    D -->|Valid| F["Duplicate Detection"]
+    F -->|Duplicate| G["Skipped Records"]
+    F -->|Unique| H[("Foods Table")]
+```
+
+The pipeline validates source data, supports decimal commas and decimal points, detects duplicate records and prevents repeated imports from creating duplicate food entries.
+
+### ETL Scale Test
+
+| Verification | Result |
+| --- | ---: |
+| Source Records | 10,000 |
+| Successfully Imported | 8,500 |
+| Invalid Records Rejected | 1,000 |
+| Duplicate Records Skipped | 500 |
+| New Records on Repeat Imports | **0** |
+
+The scale test was repeated twice after the initial import, with no additional records inserted.
+
+- [SSIS Package](ssis/FoodImport.dtsx)
+- [ETL Documentation](ssis/README.md)
+- [Scale Test Dataset Generator](ssis/generate_scale_workbook.py)
+
+## REST API
+
+The Food REST API provides public read access and protected administrative operations.
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/FoodApi` | Public |
+| GET | `/api/FoodApi/{id}` | Public |
+| POST | `/api/auth/token` | Valid User Credentials |
+| POST | `/api/FoodApi` | Admin JWT |
+| DELETE | `/api/FoodApi/{id}` | Admin JWT |
+
+API responses use DTOs and standardized RFC 7807 ProblemDetails for error handling.
+
+Swagger/OpenAPI provides interactive API documentation and Bearer token authentication support.
+
+## Security & Access Control
+
+| Security Mechanism | Implementation |
 | --- | --- |
-| `User` | Account credentials (BCrypt hash), `Role` (`User` / `Admin`), and daily calorie and macro targets |
-| `Food` | Food name, calories per 100g, and optional protein, carbohydrate, and fat values |
-| `Consumption` | Food consumption records linked to `User` (`Cascade`) and `Food` (`Restrict`) |
+| Web Authentication | Cookie-based authentication |
+| API Authentication | Signed JWT Bearer tokens |
+| Authorization | Role-Based Access Control with User and Admin roles |
+| Password Security | BCrypt password hashing |
+| CSRF Protection | ASP.NET Core Antiforgery validation |
+| Rate Limiting | Fixed-window limits on authentication endpoints |
+| Data Isolation | User-specific consumption records and nutrition goals |
+| Input Validation | Server-side validation and standardized API errors |
+| Database Security | Least-privilege SQL Server runtime login |
 
-## Authentication and Security
+Registration handles concurrent duplicate username requests safely. Administrative API operations require the Admin role, and existing regular users cannot be elevated through initial administrator seeding.
 
-- **MVC Web Application:** Uses Cookie Authentication (`HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`), `[AutoValidateAntiforgeryToken]` across all MVC POST forms, POST-only `/Account/Logout`, minimum 8-character passwords on registration, and a working `/Home/Error` error page.
-- **REST API (`FoodApiController` & `AuthApiController`):**
-  - `GET /api/FoodApi` and `GET /api/FoodApi/{id}` are publicly readable.
-  - `POST /api/auth/token` authenticates credentials and issues a signed HMAC-SHA256 JWT containing user ID, username, and role claims.
-  - `POST /api/FoodApi` and `DELETE /api/FoodApi/{id}` require `Authorization: Bearer <token>` with the `Admin` role (`401` when unauthenticated, `403` for non-admin users, `400` for invalid payloads, `409` when deleting a food referenced by any consumption). All API error responses use RFC 7807 `ProblemDetails` (`application/problem+json`).
-- **Rate Limiting:** Built-in ASP.NET Core fixed-window rate limiting (`429 Too Many Requests`) protects `POST /Account/Login` and `POST /api/auth/token` (configurable via `RateLimiting:AuthPermitLimit` and `RateLimiting:AuthWindowSeconds`).
+## Testing & Verification
 
-## SQL Server Performance
+The project includes automated tests for nutrition calculations, authentication, authorization, data validation, database behavior and API contracts.
 
-The daily and monthly dashboards filter consumption records by user and date. A covering index on `(UserId, Date, MealType) INCLUDE (FoodId, Amount)` supports both queries, with a read-only daily query and a six-column monthly projection.
+| Verification | Result |
+| --- | --- |
+| Automated Test Suite | **106 tests** — 58 unit and 48 integration tests |
+| Database Integration | SQL Server 2022 and SQLite |
+| Postman / Newman | **16/16 requests and 32/32 assertions passed** |
+| Concurrent Registration | Duplicate username handling verified |
+| Security Verification | CSRF, RBAC, rate limiting and cross-user isolation |
+| Database Verification | EF Core Migrations, covering indexes and referential integrity |
 
-### Original Benchmark (24 December 2026 — .NET 8 / EF Core 8)
+Integration tests use WebApplicationFactory and Testcontainers to verify application behavior against real SQL Server instances and SQLite.
 
-Measured on **1,495,040 synthetic consumption records** (256 users, 12 foods, 730 days, checksum `-13535404243`) on SQL Server 2022 Developer (`16.0.4335.5`). Each value is the mean of 40 application requests after five warm-up requests via Query Store (database-side query time, not end-to-end HTTP latency):
+GitHub Actions automates builds, tests and code coverage reporting on pushes and pull requests.
 
-| Query | CPU time (ms) | Execution time (ms) | Logical reads | Read reduction |
-| --- | ---: | ---: | ---: | ---: |
-| Daily | 120.576 → 0.085 | 10.617 → 0.086 | 9,121 → 19 | 99.79% |
-| Monthly | 177.467 → 0.380 | 16.410 → 0.381 | 9,601 → 502 | 94.77% |
+[Postman API Collection](postman/DietCok.postman_collection.json)
 
-See [docs/database-performance-report.md](docs/database-performance-report.md) for actual execution plans, Query Store details, SQL Server Profiler traces, and reproduction steps.
+## Getting Started
 
-### Post-Refactoring Re-verification (30 December 2026 — .NET 10 / EF Core 10 + Service Layer)
-
-Re-measured after the .NET 10 upgrade, EF Core Migrations, service layer extraction, and security hardening using the identical 1,495,040-row dataset (checksum `-13535404243`) and 5 warm-up + 40 measured application requests on SQL Server 2022 Developer (`16.0.4335.5`):
-
-| Query | CPU time (ms) | Execution time (ms) | Logical reads | Target Ceiling |
-| --- | ---: | ---: | ---: | ---: |
-| Daily (`/day/2025-03-15`) | 0.1372 | 0.1374 | 19 | ≤ 19 |
-| Monthly (`/dashboard?year=2025&month=3`) | 0.9562 | 0.9565 | 10 | ≤ 502 |
-
-See [docs/stage-3-sqlserver-verification.md](docs/stage-3-sqlserver-verification.md) for full details.
-
-## Excel Import with SSIS
-
-The [SSIS package](ssis/FoodImport.dtsx) loads Excel data into a SQL Server staging table and executes T-SQL validation and duplicate-handling procedures (`ssis/setup.sql`) supporting both decimal commas and decimal points.
-
-- **Sample workbook (16 rows, 24 December 2026):** Run 1 imported `6` rows, rejected `8`, and skipped `2` duplicates; three repeat runs inserted `0` rows (`18` total foods).
-- **Scale test (10,000 deterministic rows, 30 December 2026):** Generated reproducibly via [ssis/generate_scale_workbook.py](ssis/generate_scale_workbook.py) (`8,500` unique valid, `1,000` invalid, `500` duplicates). Run 1 inserted `8,500` rows, rejected `1,000`, and skipped `500` duplicates in `3,164.96 ms`; Runs 2 and 3 inserted `0` rows (`9,000` duplicates, `1,000` rejected) in `2,252.04 ms` and `2,084.16 ms` (`8,512` total foods, `0` duplicate names).
-
-See [ssis/README.md](ssis/README.md) and [docs/stage-3-sqlserver-verification.md](docs/stage-3-sqlserver-verification.md) for setup and execution steps.
-
-## Running the Application
-
-### Requirements
+### Prerequisites
 
 - .NET 10 SDK
 - Git
-- Docker (required for Testcontainers SQL Server integration tests and optional local SQL Server)
+- Docker for SQL Server integration tests and optional local SQL Server execution
+- SQL Server Integration Services for ETL workflows
 
-### Quick Start (SQLite)
-
-Clone the repository and run the application:
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/mertugur44/dietcok-aspnet-core-calorie-tracker.git
 cd dietcok-aspnet-core-calorie-tracker
+```
+
+### 2. Restore Dependencies
+
+```bash
 dotnet restore CalorieTracker.sln
+```
+
+### 3. Run the Application — SQLite
+
+```bash
 dotnet run
 ```
 
-SQLite is the default provider (`calorietracker.db`). On first startup, `DbInitializer` creates the schema and seeds the 12 default foods. Swagger UI is available at `/swagger`.
+SQLite is the default database provider. The application automatically creates the database schema and seeds 12 default food records on first startup.
 
-> **Upgrading from an older SQLite database:** If you have an existing `calorietracker.db` created before user roles were added (missing the `Users.Role` column), the application refuses to start with an explicit error instead of deleting your file automatically. Back up or remove the old `.db` file and restart the application to recreate it.
+Open:
 
-### API JWT and Initial Admin Configuration
+- Application: [http://localhost:5000](http://localhost:5000)
+- Swagger UI: [http://localhost:5000/swagger](http://localhost:5000/swagger)
 
-`POST /api/FoodApi` and `DELETE /api/FoodApi/{id}` require an `Admin` Bearer JWT from `POST /api/auth/token`. Store the signing key (at least 32 bytes) and optional initial admin credentials outside the repository using .NET User Secrets (Development) or environment variables (`Jwt__SigningKey`, `AdminSeed__Username`, `AdminSeed__Password`):
+Existing SQLite databases created before role-based authorization was introduced require a backup and schema upgrade or recreation before use.
+
+### SQL Server Configuration
+
+Configure a reachable SQL Server instance using .NET User Secrets:
+
+```powershell
+Read-Host "SQL Server connection string" | ForEach-Object {
+    @{ 'ConnectionStrings:SqlServer' = $_ } | ConvertTo-Json | dotnet user-secrets set
+}
+```
+
+Run the application with SQL Server:
+
+```powershell
+dotnet run -- --environment Development --Database:Provider=SqlServer
+```
+
+EF Core Migrations are applied automatically in Development mode by default.
+
+For least-privilege runtime access, apply migrations using a privileged account and configure a restricted database login separately.
+
+- [SQL Server Runtime User Script](scripts/sqlserver/create-app-user.sql)
+- [Extended Events Monitoring Script](scripts/sqlserver/slow-query-xevents.sql)
+
+### JWT & Administrator Configuration
+
+Configure the JWT signing key and optional initial administrator credentials outside the repository:
 
 ```powershell
 @{
@@ -138,109 +328,34 @@ SQLite is the default provider (`calorietracker.db`). On first startup, `DbIniti
 } | ConvertTo-Json | dotnet user-secrets set
 ```
 
-If `AdminSeed:Username` already belongs to a non-admin account, startup stops with an error and will never elevate that account to `Admin`.
+The JWT signing key must be at least 32 bytes. Administrator credentials and signing keys should never be committed to source control.
 
-### SQL Server Development, Migrations, and Least-Privilege Runtime
+### Run Automated Tests
 
-Store the SQL Server connection string outside the repository with .NET User Secrets (or `ConnectionStrings__SqlServer` in non-development environments):
-
-```powershell
-Read-Host "SQL Server connection string" | ForEach-Object {
-    @{ 'ConnectionStrings:SqlServer' = $_ } | ConvertTo-Json | dotnet user-secrets set
-}
-```
-
-Run with SQL Server in Development mode (applies EF Core Migrations on startup by default):
-
-```powershell
-dotnet run -- --environment Development --Database:Provider=SqlServer
-```
-
-#### Separating Migrations and Using a Least-Privilege SQL Server Login
-
-For least-privilege operation, run EF Core migrations with a privileged migration account and run the web application with a DML-only login:
-
-1. Apply migrations using the local `dotnet-ef` tool:
-
-   ```powershell
-   dotnet tool restore
-   $env:ConnectionStrings__SqlServer = "<privileged-migration-connection-string>"
-   dotnet tool run dotnet-ef database update
-   ```
-
-2. Create the restricted runtime login and user (`SELECT`, `INSERT`, `UPDATE`, `DELETE` on `SCHEMA::dbo` only; no DDL permissions) using [scripts/sqlserver/create-app-user.sql](scripts/sqlserver/create-app-user.sql):
-
-   ```powershell
-   sqlcmd -S 127.0.0.1,14333 -U sa -C -b `
-     -v DatabaseName="DietCok" AppLoginName="dietcok_app" AppLoginPassword="<strong-password>" `
-     -i scripts/sqlserver/create-app-user.sql
-   ```
-
-3. Start the application with the restricted login and `Database:RunMigrationsOnStartup=false`:
-
-   ```powershell
-   dotnet run -- --Database:Provider=SqlServer --Database:RunMigrationsOnStartup=false
-   ```
-
-#### Slow-Query Monitoring with Extended Events
-
-Use [scripts/sqlserver/slow-query-xevents.sql](scripts/sqlserver/slow-query-xevents.sql) to start a lightweight `ring_buffer` Extended Events session capturing `rpc_completed` and `sql_batch_completed` queries exceeding `200 ms`, inspect captured statements, and drop the session afterward.
-
-## Testing and Verification
-
-### Automated Test Suite (xUnit + Testcontainers)
-
-With Docker running (used by `Testcontainers.MsSql` to spin up a clean SQL Server 2022 container automatically), run the full solution test suite:
+With Docker running:
 
 ```bash
 dotnet test CalorieTracker.sln --configuration Release
 ```
 
-The suite includes:
-- **`CalorieTracker.UnitTests` (58 tests):** `[Theory]` boundary tests for calorie/macro calculations, decimal separator parsing, year/month validation, meal types, password length, and nutrition goal ranges.
-- **`CalorieTracker.IntegrationTests` (48 tests):** End-to-end tests on real SQL Server 2022 and SQLite covering registration (including concurrent duplicate safety and binary case-sensitivity), login, POST-only logout, authorization redirects, CSRF protection, rate limiting (`429`), input validation (`400`), `/Home/Error`, Admin JWT vs non-admin (`403`) vs anonymous (`401`), `DeleteBehavior.Restrict` (`409 Conflict`), cross-user isolation, non-elevation of existing users by `AdminSeed`, legacy SQLite schema detection, decimal separator handling (`1.1` and `1,1` with consistent `98 kcal` totals), and EF Core migration + covering index verification.
+Testcontainers automatically provisions an isolated SQL Server instance for integration testing.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the full build, test suite, and Cobertura/ReportGenerator code coverage report (excluding `Data/Migrations` via `coverlet.runsettings`) on every push and pull request.
+### Stop the Application
 
-### Postman API Collection
-
-Import [postman/DietCok.postman_collection.json](postman/DietCok.postman_collection.json) into Postman or execute it with Newman (supply credentials via runtime variables; no real passwords or tokens are stored in the collection):
-
-```bash
-npx --yes newman run postman/DietCok.postman_collection.json \
-  --env-var "baseUrl=http://localhost:5000" \
-  --env-var "adminUsername=<admin>" \
-  --env-var "adminPassword=<admin-password>" \
-  --env-var "userUsername=<user>" \
-  --env-var "userPassword=<user-password>"
-```
-
-Verified locally with Newman: **16/16 requests** and **32/32 assertions** passed (`0` failures).
-
-## Repository Structure
-
-```text
-.config/               Local dotnet tool manifest (dotnet-ef)
-.github/workflows/     GitHub Actions CI and code coverage workflow
-Controllers/           Thin MVC and REST API controllers (Account, Dashboard, Profile, Home, FoodApi, AuthApi)
-Data/                  CalorieTrackerContext, DbInitializer, design-time factory, and SQL Server EF Core Migrations
-Models/                Entities, ViewModels, and API DTOs
-Services/              DI business logic services, JWT token service, NutritionCalculator, and InputValidator
-Views/                 Razor Views (Account, Dashboard, Profile, Home/Error, Shared)
-postman/               Postman v2.1 API collection with automated pm.test assertions
-tests/
-├── CalorieTracker.UnitTests/
-└── CalorieTracker.IntegrationTests/
-docs/                  SQL Server performance reports and actual execution plans
-scripts/               Benchmark scripts, covering index, Extended Events, and least-privilege user scripts
-ssis/                  SSIS package, sample workbook, deterministic 10k scale generator, and SQL scripts
-wwwroot/               Static CSS and image assets
-```
+Press `Ctrl+C` in the terminal running the application.
 
 ## Project Report
 
-[View the Original Academic Project Report](./DIETCOK_ASPNET_FINAL_REPORT.pdf)
+[View the Original Academic Project Report](DIETCOK_ASPNET_FINAL_REPORT.pdf)
 
 ## Related Project
 
-[DietCok – Spring Boot Calorie Tracker](https://github.com/mertugur44/dietcok-spring-boot-calorie-tracker)
+DietCok was also implemented using Java and Spring Boot, providing an alternative backend implementation of the nutrition tracking application.
+
+[DietCok — Spring Boot Calorie Tracker](https://github.com/mertugur44/dietcok-spring-boot-calorie-tracker)
+
+## Author
+
+**Mert Uğur** — Software Engineering
+
+[GitHub Profile](https://github.com/mertugur44)
