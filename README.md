@@ -357,5 +357,3 @@ DietCok was also implemented using Java and Spring Boot, providing an alternativ
 ## Author
 
 **Mert Uğur** — Software Engineering
-
-[GitHub Profile](https://github.com/mertugur44)
